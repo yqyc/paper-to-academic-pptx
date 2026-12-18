@@ -150,6 +150,17 @@ def run_checks(out_dir, work_dir, patch_result=True):
         "verified=%s/%s unverified=%s sample=%s" % (
             summ.get("quotes_verified"), summ.get("quotes_total"), summ.get("quotes_unverified"),
             json.dumps(unver[:2], ensure_ascii=False)[:260]))
+    n_checked = summ.get("numbers_checked", 0)
+    n_ok = summ.get("numbers_verified", 0)
+    u_checked = summ.get("units_checked", 0)
+    u_ok = summ.get("units_verified", 0)
+    unanch = []
+    for r in ev.get("slides") or []:
+        for x in ((r.get("numbers") or {}).get("unanchored") or []):
+            unanch.append("S%s:%s" % (r.get("slide_index"), x.get("token")))
+    add("numbers_traced", n_checked == n_ok,
+        "numbers=%s/%s units=%s/%s unanchored=%s" % (n_ok, n_checked, u_ok, u_checked, unanch[:6] or "none"),
+        level="warn")
 
     refs_bad = []
     cap_refs = {c.get("ref") for c in (paper.get("captions") or [])}
