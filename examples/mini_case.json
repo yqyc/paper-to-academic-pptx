@@ -1,0 +1,8 @@
+{
+  "_note": "最小输入示例（示意，非正式案例）",
+  "case_id": "example-001",
+  "slide_count": 4,
+  "audience": "lab meeting",
+  "language": "zh",
+  "output_contract": {"deck": "editable pptx", "evidence_map": "json", "slide_count": "int", "status": "string"}
+}
