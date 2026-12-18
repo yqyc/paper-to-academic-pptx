@@ -1,2 +1,1 @@
 https://github.com/yqyc/paper-to-academic-pptx
-SKILL.md
