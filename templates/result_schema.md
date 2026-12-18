@@ -12,12 +12,19 @@ Top-level keys:
 - `slide_count` — number of rendered slides.
 - `slide_plan_path` — copy of the plan used for a reproducible rebuild.
 - `evidence_map_path` / `evidence_map_md` — page-level evidence map (JSON + readable MD).
-- `preview` — `{pdf, images[], contact_sheet, renderer, warnings[]}` real renders.
+- `preview` — `{pdf, pdf_bytes, images[], contact_sheet, renderer, renderer_kind, warnings[]}` real renders.
 - `speaker_notes` — per-slide notes (also stored as notes pages in the pptx).
-- `slides` — per-slide summary: index, id, title, role, visual_ref, evidence_refs.
+- `slides` — per-slide summary: index, id, title, role, bullets, notes, visual{type,ref,page,image},
+  visual_ref, sources[{type,ref,page,locator,quote,support_type,verified}], evidence_refs.
+- `rendering` — version record for the delivered deck: `deck_sha256`, `deck_bytes`,
+  `slide_size_in`, `theme_fonts` (major/minor latin+ea), `renderer`, `renderer_kind`
+  (office-renderer/libreoffice/null), `pdf`, `pdf_bytes`, `png_count`, `contact_sheet`,
+  `template_used`, `starting_deck_used`, `warnings[]`.
 - `sources` — paper (file, sha256, pages, toolchain), template, starting_deck.
-- `method` — extractor, deck_mode (template/starting_deck/builtin), plan_draft flag, counts.
-- `evidence_summary` — totals: slides, quotes_total, quotes_verified, quotes_unverified.
+- `method` — extractor, deck_mode (template/starting_deck/builtin), renderer_kind, plan_draft flag, counts.
+- `evidence_summary` — totals: slides, quotes_total, quotes_verified, quotes_unverified,
+  support_types{direct,supporting,context}, numbers_checked, numbers_verified, units_checked,
+  units_verified (numbers/units audit of on-slide text against the paper).
 - `checks` — result of `selfcheck.py` (pass/fail per check + details).
 - `uncertainty`, `limitations` — honest notes (scanned pages, crop caveats, missing renderer,
   draft plan, unmapped output_contract fields).
