@@ -26,12 +26,12 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 
 ## 好效果（本地自测，非官方评分）
 
-所有测试都在 `_qa/` 下本地执行（不进提交包），既有正向案例也有负向拦截；带 `draft:true` 的草稿产物只作保底，精修由调用 Agent 按可能口径完成。
+所有测试都在 `_qa/` 下本地执行（不进提交包），既有正向案例也有负向拦截。自动草稿本身已按“主张式标题 + 逐页证据”生成（按 PDF 页内连续行重建句子，标题/页码/图注/脚注行断句，避免跨页跨栏粘连）；Agent 仍可在此基础上精修。
 
-- **真实论文 A（Attention Is All You Need，15 页 / 12 章节 / 5 图 / 4 表，无模板）**：`--prepare` 自动抽章节与图注，10/10 页 `builtin` 构建，4 张原图/表裁片（Figure 1、Figure 2、Table 1、Table 2）全部入稿；`Table 1/2` 由细线聚类裁剪，只含表体、无正文混入（本机用 PowerPoint COM 导出 10 页 PDF 目检：标题/正文/图表不重叠）；`quotes_verified` 10/10（严格整句 + 所在页校验），`SELFCHECK PASS`（仅 `plan_refined`/`preview_rendered` 两个 WARN，`status=partial`）。3.2s 完成。
-- **合成论文 B（3 页 PDF：章节 Abstract/Introduction/Methods/Results/Discussion/Conclusion + 1 矢量图 + 1 表格，无模板，目标 8 页）**：`builtin` 8/8 页，2 张裁片，引文 8/8，`PASS`；用 PowerPoint 导出 PDF 目检版式正常。
-- **模板案例 C（同一论文 + `template.pptx`，目标 7 页，英文）**：`template` 7/7 页，清掉 1 页示例后继承母版/版式/主题，标题与正文写入真实占位符，`PASS`。
-- **Markdown 文本论文 D（`paper.md`，6 页）**：无 PDF 也可按标题层级切章节并生成 `builtin` 6 页，`PASS`（无图裁片，已在 `limitations` 说明无渲染器）。
+- **真实论文 A（Attention Is All You Need，15 页 / 12 章节 / 5 图 / 4 表，无模板）**：自动抽章节、图注与按页连续行句子；10/10 页 `builtin` 构建，4 张原图/表裁片（Figure 1 架构图、Figure 2 注意力结构、Table 2 BLEU 对比、Figure 3 注意力可视化）全部入稿；每页为“主张句 + 支撑要点”，备注按页面角色生成（背景/方法/证据/讨论/结论）；`quotes_verified` 14/14（严格整句 + 所在页双重校验），`SELFCHECK PASS`（仅 `plan_refined`/`preview_rendered` 两个 WARN；无渲染器时 `status=partial` 并如实写明）。本机用 PowerPoint COM 导出 10 页 PDF 并生成联系表目检：标题/正文/图表不重叠，表格裁剪无正文混入。3.5s 完成。
+- **合成论文 B（3 页 PDF：章节 Abstract/Introduction/Methods/Results/Discussion/Conclusion + 1 矢量图 + 1 表格，无模板，中文，目标 8 页）**：`builtin` 8/8 页，2 张裁片，引文 10/10，`PASS`；用 PowerPoint 导出 PDF 目检版式正常。
+- **模板案例 C（同一论文 + `template.pptx`，目标 7 页，英文）**：`template` 7/7 页，清掉 1 页示例后继承母版/版式/主题，标题与正文写入真实占位符，引文 9/9，`PASS`。
+- **Markdown 文本论文 D（`paper.md`，6 页）**：无 PDF 也可按标题层级切章节并生成 `builtin` 6 页，引文 6/6，`PASS`（无图裁片，已在 `limitations` 说明无渲染器）。
 - **负测试 E（伪造引文）**：在真实引文尾部追加论文里没有的 `" plus 88.8% gains"` → `quotes_verified FAIL`（`verified=7/8`，`quote_found=false`），不会给出 success。
 - **负测试 F（页码错位）**：引文真实但把 `page` 改为错误页 → `quotes_verified FAIL`（`quote_found=true`、`quote_on_page=false`）。
 - **负测试 G（无论文输入）**：`--prepare` 退出码 2 + `ERROR: no paper found ...`，不生成假产物。
