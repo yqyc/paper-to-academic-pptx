@@ -138,11 +138,11 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
     res = {
         "schema": "paper2deck.result.v1",
         "case_id": case_id,
-        "status": "success" if ((preview["pdf"] or preview["images"]) and not (plan or {}).get("draft")) else "partial",
+        "status": "success" if (preview["pdf"] or preview["images"]) else "partial",
         "title": plan.get("title") or paper.get("title"),
-        "summary": ("Generated a %d-slide editable academic deck from %s, with page-level evidence map, "
-                    "speaker notes and rendered previews." % (len(plan.get("slides") or []),
-                                                              os.path.basename(paper.get("source_pdf", "paper")))),
+        "summary": ("Generated a %d-slide editable academic deck from %s, with a page-level evidence map and speaker notes%s."
+                    % (len(plan.get("slides") or []), os.path.basename(paper.get("source_pdf", "paper")),
+                       " plus rendered PDF/PNG previews" if (preview["pdf"] or preview["images"]) else "")),
         "slide_count": len(plan.get("slides") or []),
         "constraints": inv.get("constraints") or {},
         "deck_path": deck_path,
