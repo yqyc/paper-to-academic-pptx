@@ -5,12 +5,12 @@
 
 ## 适用场景
 - 输入：论文 PDF（或 txt/md）+ 任务说明（`/input/case.json`、`task.md`），可选 `template.pptx` / `starting_deck.pptx` 与页数/受众/时长约束。
-- 输出：继承给定模板的可编辑 `deck.pptx`、PDF/PNG 渲染预览、页级 `evidence_map.json/.md`、`slides_plan.json`、`result.json`。
+- 输出：继承模板/起始 deck 版式的可编辑 `deck.pptx`（模板样式保真；起始 deck 原位改编）、PDF/PNG 渲染预览、页级 `evidence_map.json/.md`（含数字/单位核验与支撑类型）、`slides_plan.json`、`result.json`（逐页 sources 引用+notes+rendering 版本记录）。
 - 不适用：要求重算统计/重绘实验图的课题；无源材料的凭空造稿。
 
 ## 环境要求
 - Python 3.9+；`python-pptx`（必需，生成 pptx/读模板，版本 0.6.21+，平台无则先 `pip install python-pptx`；缺失时脚本给出明确报错并在 `result.json` 记 `status=failed`）；可选 `PyMuPDF`（`fitz`，抽文字/定位图注），缺失时回退 poppler `pdftotext/pdftoppm`；可选 `Pillow`（联系表/部分回退路径）。
-- 可选 `soffice`/`libreoffice`（office-renderer）用于真实导出 PDF/PNG 预览；没有时如实标 `partial`。
+- 渲染预览：优先 `office-renderer` CLI（平台声明的工具，尝试 `deck --out out.pdf` / `--outdir dir` / `--input deck --out out.pdf`），回退 `soffice`/`libreoffice` headless；再用 PyMuPDF（或 pdftoppm/gs）栅格化 PNG 与联系表。都没有时如实标 `partial`，`rendering.warnings` 与 `limitations` 写明原因。
 - 仅标准库 + 上述库；不联网、无付费 API。
 
 ## 快速开始（作为 Skill 运行）
@@ -38,10 +38,10 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 | `scripts/run_skill.py` | 一键编排：inventory → extract → draft plan → build → render → result → selfcheck |
 | `scripts/inventory.py` | 识别论文/模板/起始 deck，抽取页数/受众/时长/语言约束 |
 | `scripts/extract_paper.py` | 抽取章节、图/表 caption 与图区裁片；生成 `paper_brief.md` |
-| `scripts/draft_plan.py` | 生成 schema 合法的基线 `slides_plan.json`：按页连续行重建句子（标题/页码/图注/脚注断句），自动分配标题/方法/结果/讨论/结论页并给主张式标题、支撑要点、图注与逐页证据引用（保底且可直接讲解） |
-| `scripts/build_deck.py` | 按 plan 生成可编辑 pptx（继承模板）与页级证据映射（核对引文） |
-| `scripts/render_preview.py` | 调用 office renderer 导出 PDF/PNG 与联系表；记录警告 |
-| `scripts/selfcheck.py` | 交付闸门：产物存在、页数、备注、证据覆盖、引文与图号、占位文本、契约字段 |
+| `scripts/draft_plan.py` | 生成 schema 合法的基线 `slides_plan.json`：按页连续行重建句子（标题/页码/图注/脚注断句），自动分配标题/方法/结果/讨论/结论页并给主张式标题、支撑要点、图注与逐页证据引用（保底且可直接讲解）；目标页数/语言/时长约束生效 |
+| `scripts/build_deck.py` | 按 plan 生成可编辑 pptx：给定模板时捕获占位符示例的字体/字号/加粗/颜色/对齐后回填；给定起始 deck 时**原位改编**（保留母版/配色/页脚/页码与原有图形版式，替换标题/正文、按原图位换图并清理旧样例）；页级证据映射含 `quotes_verified`、`numbers_traced`（数字+单位）、`support_type` |
+| `scripts/render_preview.py` | 先试 `office-renderer` CLI，再试 `soffice/libreoffice`，导出 PDF/PNG 与联系表；记录 `renderer_kind`、尝试清单与警告 |
+| `scripts/selfcheck.py` | 交付闸门：产物存在、页数、备注、证据覆盖、引文与图号/页码、数字与单位可追溯、占位文本、预览渲染、契约字段 |
 | `scripts/common.py` | 共用工具（JSON、sha256、文本归一化、命令执行） |
 | `templates/slide_plan.md` | slides_plan.json 字段说明与填写规则 |
 | `templates/result_schema.md` | result.json 字段说明与契约适配规则 |
@@ -51,7 +51,8 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 - 扫描版/字形缺失 PDF：文本抽取失败或残损 → 可在 `paper.limitations` 中说明；不编造缺失内容。
 - 图注识别不到/图区裁剪失败：该页自动退化为纯文字页，视觉缺失写入 `limitations`。
 - 输入论文也可以是 `.md`/`.txt`（按标题层级切章节，无 PDF 图区裁片，图注只能靠 `figures/` 另行提供）。
-- 无 `soffice/libreoffice`：跳过渲染，`result.status=partial`，`preview.warnings` 说明原因。
+- 无 `office-renderer` CLI 且无 `soffice/libreoffice`：跳过渲染，`result.status=partial`，`preview.warnings`/`rendering.warnings` 说明原因。
+- 起始 deck：优先作为底稿原位改编并写 `rendering.starting_deck_used`；若打不开则回退内置版式并记 `build_log.base_error`。无占位符的样例页会复用其原有文本框（标题/正文/眉标/页脚）并保留小图标，仅替换大图（≥10% 版面）与旧图注。
 - 模板版式名不匹配：按占位符结构回退选择；若仍无法定位，用安全文本框布局，并在 `build_log.json` 记录 `mode`。
 - `case.json` 的 `output_contract` 字段：能映射的写顶层（如 deck/evidence_map/slide_count/notes/status），不能映射的置 null 并列入 `limitations`。
 
@@ -63,4 +64,4 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 ## 维护
 - 所有路径读写由参数/环境变量控制：`PPT_SKILL_INPUT/WORK/OUT`，无硬编码用户目录。
 - 每次构建写 `work/run_ledger.jsonl`、`work/build_log.json`、`work/render_log.json`、`work/selfcheck.json` 供审计复跑。
-- 版本：v1.2（2026-12-19）；本地自测记录见 `SUBMISSION.md`（含真实论文、模板、Markdown 文本与 4 类负测试）。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。v1.2 重写确定性草稿：页内连续行句子重建 + 角色化选句 + 严格整句/页码校验 + 连字符换行归一。
+- 版本：v1.3（2026-12-19）；本地自测记录见 `SUBMISSION.md`（真实论文、中文合成、模板、Markdown、3 种起始 deck 与负测试）。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。v1.2 重写确定性草稿（页内连续行句子重建 + 角色化选句 + 整句/页码校验）；v1.3：`office-renderer` CLI 渲染路径 + `result.json` 逐页 `sources`/`rendering` 版本记录 + 数字/单位追溯 + 模板占位符样式保真 + 起始 deck 原位改编。
