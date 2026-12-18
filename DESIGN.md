@@ -1,0 +1,45 @@
+# DESIGN — paper-to-academic-pptx
+
+## 为什么这样设计
+论文转学术 PPT 的真实失败不是“生成不出幻灯片”，而是**看起来像 PPT 但进不了科研流程**：段落搬运、张冠李戴、数字走样、模板被覆盖、讲稿缺失、换机渲染崩坏。
+本 Skill 把问题拆成两件事：
+1. **叙事**交给 Agent（一页一主张、取舍、过渡、备注）——这是模型擅长的；
+2. **可核验的机械部分**交给脚本（抽原文、挂图/表、套模板、排版、引文核对、渲染、状态记录）——这是模型不可靠的。
+
+## 流水线与单一事实源
+```
+/input ──inventory.py──► inventory.json（论文/模板/起始 deck/约束）
+   │
+   └─extract_paper.py──► paper.json（sections、captions、图区裁片 work/figures/）
+                           └─► paper_brief.md（给 Agent 的紧凑事实清单）
+slides_plan.json（唯一事实源，schema paper2deck.plan.v1）
+   │  build_deck.py
+   ├─► deck.pptx（可编辑，继承模板母版/版式）
+   ├─► evidence_map.json / .md（每页 claim → 原文图/表/句 + 页码 + 核对结果）
+   └─► build_log.json
+   │  render_preview.py
+   └─► preview/deck_preview.pdf + slide-XX.png + contact_sheet.png + render_log.json
+   │  run_skill.py / selfcheck.py
+   └─► result.json（含 status / checks / uncertainty / limitations / files）
+```
+
+## 关键方法
+1. **页级证据映射 + 逐字引文核对**：每条 `evidence.quote` 会做空白/连字符/引号归一化后，在论文正文+图注里做子串匹配，并校验页码范围；不匹配即 `quotes_unverified>0` → `selfcheck` 判 FAIL，不能声称 success。这把“少编造”从口号变成了脚本闸门。
+2. **模板/起始 deck 继承**：有 `starting_deck` 优先、其次 `template.pptx` 作为底包——保留 master、layouts、theme；清掉示例页后按角色选版式（title / section / content），标题与正文写入真实占位符并自动收字号；图片页把正文占位符收窄、右侧放原图+图注。没有模板时用内置 16:9 设计（深蓝/琥珀、页脚页码、字号阶梯）。
+3. **图/表证据来自原文 PDF**：用 caption 正则（Figure/Table/图/表 + 编号）定位图注，PyMuPDF 里优先按 caption 全文搜索定位（避免命中正文里的 “Figure 1” 引用），并把单行命中扩成多行图注块；**图**取图注上方的矢量/位图区域并集裁剪，**表**优先用细线规则（三线表横线/竖线）或外框矩形做聚类裁剪（只包含表体，支持图注在上或下、含表头分隔线/外框的表格），找不到线框才退回页区裁剪；没有 fitz 时回退 poppler（`pdftotext -bbox` 定位 + `pdftoppm` 渲染 + Pillow 裁剪）。
+4. **可读性规则落地**：一页主张 ≤4 个要点、按面积估算自动在 12–20.5pt 间选最大不溢出的字号；标题 17–28pt；图片等比缩放居中并保留图注。
+5. **计划草稿 + 人工式精修**：`draft_plan.py` 用启发式生成 schema 合法、引文真实的基线计划（保底不让流水线空转）；`SKILL.md` 要求 Agent 改写为论断句标题、精炼要点、重写备注。草稿未改会在 `result.limitations` 留痕（`plan_draft:true`），避免“看起来完成了”。
+6. **契约适配**：`case.json` 的 `output_contract` / `required_fields` 会映射到 result 顶层字段；像文件名的字段（如 `slides.pptx`）自动复制别名文件；映射不了的写 `limitations`，不静默丢字段。
+7. **诚实降级**：任何阶段失败只影响对应能力 —— 无渲染器 → `partial` + warnings；图注缺失 → 文字页；无 `python-pptx` → `failed` + 明确说明，绝不伪造 pptx/预览。
+
+## 设计取舍
+- 不用外部 LLM / 联网：Skill 只提供确定性机械层与规则，语义工作由加载 Skill 的 Harness Agent 完成，评测可复跑。
+- 版式不追求“设计模板库”：优先模板保真与可读性；内置设计够干净但不花哨，避免为了花哨牺牲内容密度。
+- 图用裁剪而不用数据重绘：防止“看起来更漂亮但数字被改写”的错误。
+- 负测试优先于正向 demo：`_qa` 里包含伪造引文应被拦、缺论文应报错、有模板必须走 template 模式等检查。
+
+## 已知限制
+- 无框线/无规则线的表格只能用图注上下固定窗口裁剪，双栏论文跨栏表可能带入邻栏文字；需 Agent 看 `paper_brief.md` 里 caption 与图区路径进一步挑选。裁剪失败自动退化文字页。
+- 公式、表格内容以图像呈现（不重新输入单元格），因此对“表格数字重排”类任务有限。
+- 模板版式语义只能按名称/占位符启发式判断；极端定制模板可能需要接管。
+- 扫描版 PDF 无 OCR 内置（依赖环境工具链可扩展）。
