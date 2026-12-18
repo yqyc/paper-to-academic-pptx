@@ -38,7 +38,7 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 | `scripts/run_skill.py` | 一键编排：inventory → extract → draft plan → build → render → result → selfcheck |
 | `scripts/inventory.py` | 识别论文/模板/起始 deck，抽取页数/受众/时长/语言约束 |
 | `scripts/extract_paper.py` | 抽取章节、图/表 caption 与图区裁片；生成 `paper_brief.md` |
-| `scripts/draft_plan.py` | 生成 schema 合法的基线 `slides_plan.json`（保底） |
+| `scripts/draft_plan.py` | 生成 schema 合法的基线 `slides_plan.json`：按页连续行重建句子（标题/页码/图注/脚注断句），自动分配标题/方法/结果/讨论/结论页并给主张式标题、支撑要点、图注与逐页证据引用（保底且可直接讲解） |
 | `scripts/build_deck.py` | 按 plan 生成可编辑 pptx（继承模板）与页级证据映射（核对引文） |
 | `scripts/render_preview.py` | 调用 office renderer 导出 PDF/PNG 与联系表；记录警告 |
 | `scripts/selfcheck.py` | 交付闸门：产物存在、页数、备注、证据覆盖、引文与图号、占位文本、契约字段 |
@@ -63,4 +63,4 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 ## 维护
 - 所有路径读写由参数/环境变量控制：`PPT_SKILL_INPUT/WORK/OUT`，无硬编码用户目录。
 - 每次构建写 `work/run_ledger.jsonl`、`work/build_log.json`、`work/render_log.json`、`work/selfcheck.json` 供审计复跑。
-- 版本：v1.1（2026-12-19）；本地自测记录见 `SUBMISSION.md`（含真实论文、模板、Markdown 文本与 4 类负测试）。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。
+- 版本：v1.2（2026-12-19）；本地自测记录见 `SUBMISSION.md`（含真实论文、模板、Markdown 文本与 4 类负测试）。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。v1.2 重写确定性草稿：页内连续行句子重建 + 角色化选句 + 严格整句/页码校验 + 连字符换行归一。
