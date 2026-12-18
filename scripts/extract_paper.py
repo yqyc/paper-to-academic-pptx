@@ -270,7 +270,8 @@ def _caption_full_rect(caption, page_lines, crect):
         rb = page_lines[j].get("bbox")
         if not t or not rb:
             continue
-        if cn.startswith(norm_text(acc + " " + t)) or cn.startswith(acc + t):
+        if cn.startswith(norm_text(acc + " " + t)) or cn.startswith(acc + t) \
+                or (acc.endswith("-") and cn.startswith(norm_text(acc + t))):
             x0, y0 = min(x0, rb[0]), min(y0, rb[1])
             x1, y1 = max(x1, rb[2]), max(y1, rb[3])
             acc = acc + " " + t
@@ -609,7 +610,8 @@ def extract(pdf_path, work_dir):
             while j < len(cleaned) and not txt.rstrip().endswith((".", "。", "!", "?", "！", "？")) \
                     and len(txt) < 280 and j - i <= 3 and not CAP_RE.match(cleaned[j].strip()) \
                     and not _is_heading({"text": cleaned[j].strip(), "size": 0}, body):
-                txt += " " + cleaned[j].strip()
+                nxt = cleaned[j].strip()
+                txt = (txt + nxt) if txt.endswith("-") else (txt + " " + nxt)
                 j += 1
             caps.append({"kind": _norm_kind(m.group(1)), "num": m.group(2).upper(), "text": txt, "page": p["page"]})
         # dedupe within page by (kind,num)
