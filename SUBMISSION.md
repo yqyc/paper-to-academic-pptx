@@ -8,10 +8,10 @@
 - 读 `/input` 自动识别论文、`template.pptx`/`starting_deck.pptx`、页数/受众/语言约束；
 - `extract_paper.py` 抽章节、图/表 caption 与图区裁片（PyMuPDF，缺失时 poppler 回退），生成紧凑 `paper_brief.md`；
 - 唯一事实源 `work/slides_plan.json`（一页一主张，含 `evidence.quote`/`page`/`ref`、`visual`、`notes`）；
-- `build_deck.py` 继承模板母版/版式，填真实占位符、字号阶梯防溢出、等比放图 + 原图注、独立讲稿页；无模板时用内置 16:9 设计；
-- `evidence_map.json/.md` 建立页级映射；`selfcheck.py` 对每条引文做原文子串 + 页码校验、检查页数/备注/图号/占位文本/契约字段；
-- `render_preview.py` 调 office renderer 导 PDF/PNG 与联系表，真实缺渲染器则如实 `partial`；
-- `result.json` 统一承载 status / checks / uncertainty / limitations / files，并适配 case 的 `output_contract`（含文件名别名）。
+- `build_deck.py` 模板模式继承母版/版式并捕获占位符示例样式（字体/字号/加粗/颜色/对齐）后回填；起始 deck 模式**原位改编**（保留页序/母版/页脚页码/版式，替换标题正文，按原图位换图、清理旧大图与旧图注，尾页按目标页数裁/续）；无模板时用内置 16:9 设计；
+- `evidence_map.json/.md` 建立页级映射：引文逐字+页码核验、数字/单位追溯（`numbers_checked/verified`、`units_checked/verified`、`unanchored[]`）、每条证据标 `support_type`（direct/supporting/context）；`selfcheck.py` 增加 `numbers_traced` 闸门；
+- `render_preview.py` 先调平台 `office-renderer` CLI（`--out`/`--outdir`/`--input --out` 契约），回退 `soffice/libreoffice`，再栅格化 PDF/PNG 与联系表；都没有才如实 `partial`；
+- `result.json` 增加逐页 `sources`（quote/page/ref/locator/support_type/verified）、`visual`、`notes` 与 `rendering` 版本记录（deck sha256/字节/主题字体/renderer 类别/PDF 字节/PNG 数/template_used/starting_deck_used/warnings），并适配 case 的 `output_contract`（含文件名别名）。
 
 **最小调用**：
 ```bash
@@ -26,13 +26,20 @@ python3 scripts/selfcheck.py --out /app/output --work /app/work
 
 ## 好效果（本地自测，非官方评分）
 
-所有测试都在 `_qa/` 下本地执行（不进提交包），既有正向案例也有负向拦截。自动草稿本身已按“主张式标题 + 逐页证据”生成（按 PDF 页内连续行重建句子，标题/页码/图注/脚注行断句，避免跨页跨栏粘连）；Agent 仍可在此基础上精修。
+所有测试都在 `_qa/` 下本地执行（不进提交包），既有正向案例也有负向拦截。自动草稿本身已按“主张式标题 + 逐页证据”生成（按 PDF 页内连续行重建句子，标题/页码/图注/脚注行断句，避免跨页跨栏粘连）；Agent 仍可在此基础上精修。v1.3 起用 **v1.3 脚本**重跑全部正向/起始 deck/负例；本机无 `office-renderer`/`soffice`，除模拟 CLI 用例外本地输出为 `partial` 且如实写入 `limitations`。
 
 - **真实论文 A（Attention Is All You Need，15 页 / 12 章节 / 5 图 / 4 表，无模板）**：自动抽章节、图注与按页连续行句子；10/10 页 `builtin` 构建，4 张原图/表裁片（Figure 1 架构图、Figure 2 注意力结构、Table 2 BLEU 对比、Figure 3 注意力可视化）全部入稿；每页为“主张句 + 支撑要点”，备注按页面角色生成（背景/方法/证据/讨论/结论）；`quotes_verified` 14/14（严格整句 + 所在页双重校验），`SELFCHECK PASS`（仅 `plan_refined`/`preview_rendered` 两个 WARN；无渲染器时 `status=partial` 并如实写明）。本机用 PowerPoint COM 导出 10 页 PDF 并生成联系表目检：标题/正文/图表不重叠，表格裁剪无正文混入。3.5s 完成。
 - **合成论文 B（3 页 PDF：章节 Abstract/Introduction/Methods/Results/Discussion/Conclusion + 1 矢量图 + 1 表格，无模板，中文，目标 8 页）**：`builtin` 8/8 页，2 张裁片，引文 10/10，`PASS`；用 PowerPoint 导出 PDF 目检版式正常。
-- **模板案例 C（同一论文 + `template.pptx`，目标 7 页，英文）**：`template` 7/7 页，清掉 1 页示例后继承母版/版式/主题，标题与正文写入真实占位符，引文 9/9，`PASS`。
-- **Markdown 文本论文 D（`paper.md`，6 页）**：无 PDF 也可按标题层级切章节并生成 `builtin` 6 页，引文 6/6，`PASS`（无图裁片，已在 `limitations` 说明无渲染器）。
-- **负测试 E（伪造引文）**：在真实引文尾部追加论文里没有的 `" plus 88.8% gains"` → `quotes_verified FAIL`（`verified=7/8`，`quote_found=false`），不会给出 success。
+- **模板案例 C（同一论文 + `template.pptx`，目标 7 页，英文）**：`template` 7/7 页，清掉 1 页示例后继承母版/版式/主题，标题与正文写入真实占位符并保留示例 run 样式，引文 9/9，数字 18/18、单位 6/6，`PASS`。
+- **模板案例 C′（合成中文论文 + `template.pptx`，目标 8 页）**：`template` 8/8 页，引文 10/10，数字 18/18、单位 6/6，`PASS`。
+- **起始 deck 案例 S1/S2/S3**：
+  - S1：1 页占位符模板作 `starting_deck.pptx`，目标 10 页 → `starting_deck` 10/10，第 1 页原位改写标题+副标题进真实占位符、其余 9 页按该版式续写，引文 14/14，`PASS`；PowerPoint COM 导出目检版式正常。
+  - S2：10 页成稿作起始 deck、目标 6 页 → 原位改编 6 页并裁掉 4 页（`base_slides_removed=4`），无占位符样例页复用原文本框（标题/正文/眉标/页脚/页码），旧正文与旧图注被清理、正文占满整栏，引文 7/7、数字 10/10，`PASS`。
+  - S3：10 页成稿作起始 deck、目标 10 页（含 4 张图）→ 10/10 原位改编；新图落在原图位、旧图/旧图注移除，用 PowerPoint COM 导出 10 页 PDF 目检：标题、眉标、正文、图表、图注、页脚页码无重叠，引文 14/14，`PASS`。
+- **渲染器 CLI 路径（模拟 `office-renderer`）**：在 PATH 放入一个按 `deck --out out.pdf` 契约复制 PDF 的模拟 CLI，真实论文案例输出 `renderer_kind=office-renderer`、PDF 543 KB、PNG 10 张、`status=success`、`preview_rendered OK`、`PASS`（服务器级真实渲染器由平台提供；本机无 office 时如实 `partial`）。
+- **result.json 结构**：每页 `slides[].sources[]` 带 `quote/page/ref/locator/support_type/verified`，`rendering` 带 `deck_sha256/theme_fonts/renderer_kind/pdf_bytes/png_count/template_used/starting_deck_used`，`evidence_summary` 带 `support_types/numbers_checked/numbers_verified/units_checked/units_verified`。
+- **Markdown 文本论文 D（`paper.md`，6 页）**：无 PDF 也可按标题层级切章节并生成 `builtin` 6 页，引文 6/6，数字 5/5、单位 3/3，`PASS`（无图裁片，已在 `limitations` 说明无渲染器）。
+- **负测试 E（伪造引文）**：在真实引文尾部追加论文里没有的 `" plus 88.8% gains"` → `quotes_verified FAIL`（`verified=7/8`，`quote_found=false`），不会给出 success（v1.3 回归仍 FAIL）。
 - **负测试 F（页码错位）**：引文真实但把 `page` 改为错误页 → `quotes_verified FAIL`（`quote_found=true`、`quote_on_page=false`）。
 - **负测试 G（无论文输入）**：`--prepare` 退出码 2 + `ERROR: no paper found ...`，不生成假产物。
 - **负测试 H（缺 `python-pptx` 的诚实失败）**：非 `--prepare` 运行前先检测依赖，缺失时写 `result.json`（`status=failed` + 原因）并退出 1，不伪造 pptx。
