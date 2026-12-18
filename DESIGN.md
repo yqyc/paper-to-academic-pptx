@@ -14,23 +14,25 @@
                            └─► paper_brief.md（给 Agent 的紧凑事实清单）
 slides_plan.json（唯一事实源，schema paper2deck.plan.v1）
    │  build_deck.py
-   ├─► deck.pptx（可编辑，继承模板母版/版式）
-   ├─► evidence_map.json / .md（每页 claim → 原文图/表/句 + 页码 + 核对结果）
-   └─► build_log.json
-   │  render_preview.py
+   ├─► deck.pptx（可编辑：模板保真，或起始 deck 原位改编）
+   ├─► evidence_map.json / .md（每页 claim → 原文图/表/句 + 页码 + 引文/数字/单位核对 + support_type）
+   └─► build_log.json（mode/base/base_error/base_slides_removed）
+   │  render_preview.py（office-renderer CLI → soffice/libreoffice → 警告）
    └─► preview/deck_preview.pdf + slide-XX.png + contact_sheet.png + render_log.json
    │  run_skill.py / selfcheck.py
-   └─► result.json（含 status / checks / uncertainty / limitations / files）
+   └─► result.json（逐页 sources/notes/visual + rendering 版本记录 + evidence_summary + status / checks / uncertainty / limitations / files）
 ```
 
 ## 关键方法
 1. **页级证据映射 + 逐字引文核对**：每条 `evidence.quote` 会做空白/连字符/引号归一化后，在论文正文+图注里做子串匹配，并校验页码范围；不匹配即 `quotes_unverified>0` → `selfcheck` 判 FAIL，不能声称 success。这把“少编造”从口号变成了脚本闸门。
-2. **模板/起始 deck 继承**：有 `starting_deck` 优先、其次 `template.pptx` 作为底包——保留 master、layouts、theme；清掉示例页后按角色选版式（title / section / content），标题与正文写入真实占位符并自动收字号；图片页把正文占位符收窄、右侧放原图+图注。没有模板时用内置 16:9 设计（深蓝/琥珀、页脚页码、字号阶梯）。
+2. **模板保真 / 起始 deck 原位改编**：`starting_deck` 优先于 `template.pptx`。模板模式保留 master/layouts/theme，清掉示例页后按角色选版式，标题/正文写入真实占位符，且捕获占位符样例 run 的字体/字号/加粗/颜色/对齐后回填（不强制覆盖模板样式），图片页把正文占位符收窄、右侧放原图+图注。起始 deck 模式**不清空**：保留原页序、母版、配色、页脚页码与版式，逐页原位替换标题/正文（占位符或原文本框），按原图位（图片占位符或最大样例图框）换入新图并清掉旧大图与旧图注，超出的尾页裁掉、不足的尾页按模板版式续写；封面页复用原副标题位。没有模板时用内置 16:9 设计（深蓝/琥珀、页脚页码、字号阶梯）。
 3. **图/表证据来自原文 PDF**：用 caption 正则（Figure/Table/图/表 + 编号）定位图注，PyMuPDF 里优先按 caption 全文搜索定位（避免命中正文里的 “Figure 1” 引用），并把单行命中扩成多行图注块；**图**取图注上方的矢量/位图区域并集裁剪，**表**优先用细线规则（三线表横线/竖线）或外框矩形做聚类裁剪（只包含表体，支持图注在上或下、含表头分隔线/外框的表格），找不到线框才退回页区裁剪；没有 fitz 时回退 poppler（`pdftotext -bbox` 定位 + `pdftoppm` 渲染 + Pillow 裁剪）。
 4. **可读性规则落地**：一页主张 ≤4 个要点、按面积估算自动在 12–20.5pt 间选最大不溢出的字号；标题 17–28pt；图片等比缩放居中并保留图注。
 5. **计划草稿 + 人工式精修**：`draft_plan.py` 用启发式生成 schema 合法、引文真实的基线计划（保底不让流水线空转）；`SKILL.md` 要求 Agent 改写为论断句标题、精炼要点、重写备注。草稿未改会在 `result.limitations` 留痕（`plan_draft:true`），避免“看起来完成了”。
-6. **契约适配**：`case.json` 的 `output_contract` / `required_fields` 会映射到 result 顶层字段；像文件名的字段（如 `slides.pptx`）自动复制别名文件；映射不了的写 `limitations`，不静默丢字段。
-7. **诚实降级**：任何阶段失败只影响对应能力 —— 无渲染器 → `partial` + warnings；图注缺失 → 文字页；无 `python-pptx` → `failed` + 明确说明，绝不伪造 pptx/预览。
+6. **数字/单位追溯与支撑类型**：`build_evidence_map` 对每页标题/要点里的数字（含小数/百分比）做归一化检索，要求在论文正文/图注中出现，带单位数字还核对单位，输出 `numbers_checked/verified`、`units_checked/verified`、`unanchored[]`；每条 source 依与页面文字的词汇重叠及图/表类型标 `support_type`（direct/supporting/context）。`selfcheck.py` 的 `numbers_traced` 闸门把不可追溯数字标出。
+7. **渲染与版本记录**：`render_preview.py` 先找平台 `office-renderer` CLI（`deck --out`/`--outdir`/`--input --out` 三种契约），失败再回退 `soffice/libreoffice` headless，再用 PyMuPDF/poppler 栅格化 PNG 与联系表；`result.json.rendering` 记录 deck sha256/字节数/页面尺寸/主题字体/renderer 类别/PDF 字节/PNG 数/模板与起始 deck 使用情况/警告，`method.renderer_kind` 同步。
+8. **契约适配**：`case.json` 的 `output_contract` / `required_fields` 会映射到 result 顶层字段；像文件名的字段（如 `slides.pptx`）自动复制别名文件；映射不了的写 `limitations`，不静默丢字段。
+9. **诚实降级**：任何阶段失败只影响对应能力 —— 无 `office-renderer`/`soffice` → `partial` + warnings（有渲染器则 PDF/PNG 齐全后 `success`）；图注缺失 → 文字页；起始 deck 打不开 → 回退并记 `base_error`；无 `python-pptx` → `failed` + 明确说明，绝不伪造 pptx/预览。
 
 ## 设计取舍
 - 不用外部 LLM / 联网：Skill 只提供确定性机械层与规则，语义工作由加载 Skill 的 Harness Agent 完成，评测可复跑。
