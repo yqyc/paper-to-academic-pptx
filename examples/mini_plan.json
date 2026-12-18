@@ -1,0 +1,25 @@
+{
+  "_note": "最小 slides_plan 示例（示意输出，非正式案例结果）；引文必须逐字来自原文",
+  "schema": "paper2deck.plan.v1",
+  "language": "zh",
+  "title": "Example Paper Title",
+  "subtitle": "Authors · Venue 2026",
+  "audience": "lab meeting",
+  "duration_min": 6,
+  "slides": [
+    {
+      "id": "S1", "role": "title", "title": "Example Paper Title",
+      "bullets": [],
+      "notes": "开场用一句话点出问题与答案，再介绍论文出处与汇报结构。",
+      "evidence": [{"type": "page", "page": 1, "locator": "Abstract", "quote": "VERBATIM first sentence of the abstract."}]
+    },
+    {
+      "id": "S2", "role": "result",
+      "title": "Treatment A raises yield by 31.5% over control",
+      "bullets": ["Treatment A: 31.5% higher yield than control (p < 0.001).", "Stomatal conductance fell from 0.42 to 0.19 within 48 h."],
+      "visual": {"type": "image", "image": "figures/figure_1.png", "ref": "Figure 1", "caption": "Figure 1. ...", "page": 2},
+      "notes": "先指坐标轴，再给 48 h 的关键数字；可能被问样本量时补充 n = 12。",
+      "evidence": [{"type": "figure", "ref": "Figure 1", "page": 2, "locator": "Figure 1", "quote": "VERBATIM caption text of Figure 1."}]
+    }
+  ]
+}
