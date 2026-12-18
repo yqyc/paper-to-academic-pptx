@@ -85,25 +85,69 @@ def _map_contract_field(name, res):
     return None
 
 
+def _deck_theme_fonts(deck_path):
+    """Read major/minor latin+ea theme fonts from the pptx (for the render/version record)."""
+    out = {}
+    try:
+        import zipfile
+        with zipfile.ZipFile(deck_path) as z:
+            name = next((n for n in z.namelist() if n.startswith("ppt/theme/theme") and n.endswith(".xml")), None)
+            if not name:
+                return out
+            xml = z.read(name).decode("utf-8", "replace")
+            for tag in ("majorFont", "minorFont"):
+                m = re.search(r"<a:%s>(.{0,8000}?)</a:%s>" % (tag, tag), xml, re.S)
+                if not m:
+                    continue
+                blk = m.group(1)
+                lat = re.search(r'<a:latin[^>]*typeface="([^"]*)"', blk)
+                ea = re.search(r'<a:ea[^>]*typeface="([^"]*)"', blk)
+                out[tag] = {"latin": lat.group(1) if lat else "", "ea": ea.group(1) if ea else ""}
+    except Exception:
+        pass
+    return out
+
+
+def _as_bool(v):
+    return bool(v)
+
+
 def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, required_fields):
     fill = (build or {}).get("log", {})
     ev = (build or {}).get("evidence") or {}
+    ev_rows = {int(r.get("slide_index") or 0): r for r in (ev.get("slides") or [])}
     deck_path = (build or {}).get("deck") or os.path.join(out_dir, "deck.pptx")
     plan_out = os.path.join(out_dir, "slides_plan.json")
     preview = {
         "pdf": (render or {}).get("pdf"),
+        "pdf_bytes": (render or {}).get("pdf_bytes", 0),
         "images": (render or {}).get("pngs") or [],
         "contact_sheet": (render or {}).get("contact_sheet"),
         "renderer": (render or {}).get("renderer"),
+        "renderer_kind": (render or {}).get("renderer_kind"),
         "warnings": (render or {}).get("warnings") or [],
     }
     slides = []
     for i, s in enumerate(plan.get("slides") or [], 1):
-        refs = [e.get("ref") or e.get("type") for e in (s.get("evidence") or [])]
+        ev_row = ev_rows.get(i) or {}
+        sources = []
+        for x in (ev_row.get("sources") or []):
+            sources.append({
+                "type": x.get("type"), "ref": x.get("ref"), "page": x.get("page"),
+                "locator": x.get("locator"), "quote": x.get("quote"),
+                "support_type": x.get("support_type"),
+                "verified": bool(x.get("quote_found") and x.get("page_in_range") and x.get("quote_on_page")),
+            })
+        vis = s.get("visual") or None
         slides.append({
             "index": i, "id": s.get("id") or "S%d" % i, "title": s.get("title", ""),
-            "role": s.get("role", ""), "visual_ref": (s.get("visual") or {}).get("ref"),
-            "evidence_refs": refs,
+            "role": s.get("role", ""), "bullets": s.get("bullets") or [],
+            "notes": s.get("notes", ""),
+            "visual": ({"type": vis.get("type"), "ref": vis.get("ref"), "page": vis.get("page"),
+                        "image": vis.get("image")} if vis else None),
+            "visual_ref": (vis or {}).get("ref"),
+            "sources": sources,
+            "evidence_refs": [x.get("ref") or x.get("type") for x in sources],
         })
     speaker_notes = [{"slide": i + 1, "notes": s.get("notes", "")} for i, s in enumerate(plan.get("slides") or [])]
     files = []
@@ -166,6 +210,22 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
             "images_used": fill.get("images_used"),
             "extractor": paper.get("toolchain"),
             "renderer": preview.get("renderer"),
+            "renderer_kind": preview.get("renderer_kind"),
+        },
+        "rendering": {
+            "deck_sha256": sha256_file(deck_path) if os.path.isfile(deck_path) else None,
+            "deck_bytes": os.path.getsize(deck_path) if os.path.isfile(deck_path) else 0,
+            "slide_size_in": fill.get("slide_size_in"),
+            "theme_fonts": _deck_theme_fonts(deck_path),
+            "renderer": preview.get("renderer"),
+            "renderer_kind": preview.get("renderer_kind"),
+            "pdf": preview.get("pdf"),
+            "pdf_bytes": preview.get("pdf_bytes"),
+            "png_count": len(preview.get("images") or []),
+            "contact_sheet": preview.get("contact_sheet"),
+            "template_used": inv.get("template") if fill.get("mode") == "template" else None,
+            "starting_deck_used": inv.get("starting_deck") if fill.get("mode") == "starting_deck" else None,
+            "warnings": preview.get("warnings") or [],
         },
         "evidence_summary": ev.get("summary") or {},
         "checks": {},
