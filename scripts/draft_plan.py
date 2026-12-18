@@ -1,9 +1,17 @@
 #!/usr/bin/env python3
-"""Step 3 (draft): build a schema-valid baseline slide plan from paper.json.
+"""Step 3 (draft): build a schema-valid slide plan from paper.json.
 
 Usage: python3 scripts/draft_plan.py --work /app/work [--slides N]
-Writes work/slides_plan.json. The plan is a STARTING POINT for the agent:
-improve titles/bullets/notes and verify quotes before building.
+Writes work/slides_plan.json. The plan is a complete, quote-verified starting
+point: the agent may still rewrite titles / bullets / notes (and set
+draft=false), but the deterministic draft is already meant to be presentable.
+
+Design notes:
+- Prose sentences are rebuilt per PDF page from raw lines: heading / page
+  number / caption / footnote lines break the run, so every sentence is a
+  verbatim contiguous substring of one page (strict quote verification).
+- Sentences are assigned to sections by containment in the section text, then
+  each slide role picks claim-style titles and non-overlapping bullets.
 """
 import argparse
 import os
@@ -11,14 +19,128 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import ensure_dir, norm_text, read_json, strip_ws, write_json
+from common import norm_text, read_json, strip_ws, write_json
+
+CIT_RE = re.compile(r"\s*\[\s*\d{1,4}(?:\s*[-,;]\s*\d{1,4})*\s*\]")
+CAP_START = re.compile(r"^\s*(?:fig(?:ure)?\.?|table|图|表)\s*[0-9A-Za-z]+\s*[.:：|]?", re.I)
+JUNK_HEAD = re.compile(r"^\s*(?:abstract|摘要|keywords?|关键词|references?|参考文献)\b", re.I)
+NOISE_RE = re.compile(
+    r"(provided proper attribution|hereby grants permission|reproduce the tables and figures|"
+    r"solely for use|arxiv:|https?://|www\.|@|corresponding author|preprint|under review|"
+    r"all rights reserved|copyright|creative commons)", re.I)
+TERM_RE = re.compile(r"[.!?。！？][\"'”’)\]]?$")
+PURE_NUM = re.compile(r"^\d{1,4}[.)]?$")
+NUM_HEAD_ONLY = re.compile(r"^\d+(?:\.\d+)+[.)]?$")
+NUM_HEAD = re.compile(r"^\d+(?:\.\d+)*[.)]?\s+[A-Z\u4e00-\u9fff]")
+FOOTNOTE_START = re.compile(r"^[∗*†‡§¶\d]{1,3}[A-Z][a-z]")
+ABBR_END = re.compile(
+    r"(?:\b(?:fig|figs|eq|eqs|sec|secs|tab|al|e\.g|i\.e|cf|vs|no|approx|dr|mr|st|inc|ltd)\.|"
+    r"\b[A-Z]\.)$", re.I)
 
 
-def split_sentences(text):
-    t = re.sub(r"\s+", " ", text or "")
-    t = re.sub(r"-\s+(?=[a-z])", "", t)
-    parts = re.split(r"(?<=[.!?。！？])\s+(?=[A-Z\u4e00-\u9fff(\"'])", t)
-    return [p.strip() for p in parts if 20 <= len(p.strip()) <= 420]
+def _split_terminals(chunk):
+    parts = re.split(r"(?<=[.!?。！？])\s+(?=[A-Z\u4e00-\u9fff(\"'0-9])", chunk)
+    out = []
+    for p in parts:
+        p = strip_ws(p)
+        if not p:
+            continue
+        if out and ABBR_END.search(out[-1]):
+            out[-1] = out[-1] + " " + p
+        else:
+            out.append(p)
+    return out
+
+
+def _content_ok(s):
+    if not (24 <= len(s) <= 420):
+        return False
+    if not re.match(r"^[\"'(]?[A-Z\u4e00-\u9fff]", s):
+        return False
+    if not TERM_RE.search(s):
+        return False
+    if CAP_START.match(s) or JUNK_HEAD.match(s) or NOISE_RE.search(s):
+        return False
+    if re.match(r"^\d+(?:\.\d+)+[.)]?\s", s):
+        return False
+    alpha = sum(1 for ch in s if ch.isalpha())
+    if alpha < len(s) * 0.55:
+        return False
+    return True
+
+
+def _line_kind(t):
+    if CAP_START.match(t):
+        return "caption"
+    if JUNK_HEAD.match(t) or re.match(r"^#{1,6}\s+", t):
+        return "break"
+    if PURE_NUM.match(t) or NUM_HEAD_ONLY.match(t) or NOISE_RE.search(t):
+        return "drop"
+    if NUM_HEAD.match(t) and len(t) <= 80 and not TERM_RE.search(t):
+        return "break"
+    if (len(t) <= 55 and len(t.split()) <= 8 and t[0].isupper()
+            and not TERM_RE.search(t) and not re.search(r"[,;，；]$", t)):
+        return "break"  # title / author / table-cell / sub-heading line
+    return "body"
+
+
+def _sentences_from_lines(lines):
+    """Return verbatim, page-local prose sentences from raw page lines."""
+    sents, buf = [], []
+    in_caption = in_footnote = False
+
+    def flush():
+        if not buf:
+            return
+        chunk = "\n".join(buf)
+        buf.clear()
+        chunk = re.sub(r"-\s*\n\s*", "-", chunk)   # same join rule as norm_text
+        chunk = re.sub(r"\s+", " ", chunk)
+        for s in _split_terminals(chunk):
+            if _content_ok(s):
+                sents.append(s)
+
+    for raw in lines:
+        t = strip_ws(raw)
+        if not t:
+            continue
+        if in_caption:
+            if TERM_RE.search(t):
+                in_caption = False
+            continue
+        if in_footnote:
+            if TERM_RE.search(t):
+                in_footnote = False
+            continue
+        if FOOTNOTE_START.match(t):
+            flush()
+            in_footnote = not TERM_RE.search(t)
+            continue
+        kind = _line_kind(t)
+        if kind == "caption":
+            flush()
+            in_caption = not TERM_RE.search(t)
+            continue
+        if kind in ("drop", "break"):
+            flush()
+            continue
+        buf.append(t)
+        if TERM_RE.search(t):
+            flush()
+    flush()
+    return sents
+
+
+def page_sentences(paper):
+    out, seen = [], set()
+    for pt in paper.get("page_texts") or []:
+        pno = pt.get("page", 1)
+        for s in _sentences_from_lines((pt.get("text") or "").splitlines()):
+            nq = norm_text(s)
+            if nq and nq not in seen:
+                seen.add(nq)
+                out.append({"page": pno, "text": s, "norm": nq})
+    return out
 
 
 def shorten(s, n):
@@ -40,64 +162,188 @@ def shorten(s, n):
     return cut.rstrip(" ,;:，；：") + "…"
 
 
+def clean_sentence(s):
+    """Display copy of a sentence: drop citation brackets / leading numbering."""
+    s = strip_ws(s)
+    s = re.sub(r"^\s*\d+(?:\.\d+)*[.)]?\s+(?=[A-Z\u4e00-\u9fff])", "", s)
+    s = CIT_RE.sub("", s)
+    s = re.sub(r"\bFig\.\s*(\d)", r"Figure \1", s)
+    s = re.sub(r"\s+([,.;:，；：])", r"\1", s)
+    return strip_ws(s)
+
+
+def short_bullet(s, n=125):
+    return shorten(clean_sentence(s), n)
+
+
+def is_junk_sentence(s):
+    return not _content_ok(strip_ws(s))
+
+
 def find_section(paper, names, any_kw=None):
-    for s in paper["sections"]:
-        h = s["heading"].lower()
+    for s in paper.get("sections", []):
+        h = (s.get("heading") or "").lower()
         if h in names:
             return s
-    for s in paper["sections"]:
-        h = s["heading"].lower()
+    for s in paper.get("sections", []):
+        h = (s.get("heading") or "").lower()
         if any_kw and any(k in h for k in any_kw):
             return s
     return None
 
 
-def section_sentences(paper, sec, limit=12):
-    if not sec:
+def best_by(sents, want, avoid=None, k=1, ranked=False):
+    """Rank sentences by regex keyword hits; return up to k (score order, or original order)."""
+    avoid = avoid or ()
+    scored = []
+    for i, s in enumerate(sents):
+        low = s.lower()
+        sc = 0.0
+        for w in want:
+            if re.search(w, low, re.I):
+                sc += 2.2
+        for w in avoid:
+            if re.search(w, low, re.I):
+                sc -= 2.0
+        sc -= max(0, len(s) - 180) / 180.0 * 0.6
+        sc += 0.35 * (1.0 - i / max(1, len(sents)))
+        if re.search(r"\d", s):
+            sc += 0.2
+        scored.append((sc, i, s))
+    scored.sort(key=lambda x: (-x[0], x[1]))
+    picked = scored[:k]
+    if not ranked:
+        picked = sorted(picked, key=lambda x: x[1])
+    return [s for _, _, s in picked]
+
+
+def matched(pool, want, avoid=None):
+    avoid = avoid or ()
+    return [s for s in pool
+            if any(re.search(w, s, re.I) for w in want)
+            and not any(re.search(w, s, re.I) for w in avoid)]
+
+
+def best_matched(pool, want, avoid=None, k=1, ranked=False):
+    cands = matched(pool, want, avoid=avoid)
+    if not cands:
         return []
-    return split_sentences(sec["text"])[:limit]
+    return best_by(cands, want, k=k, ranked=ranked)
 
 
-def _quit(s):
-    return s.replace("Figure ", "Figure ").replace("Fig. ", "Figure ")
+def _key(s):
+    return norm_text(s)[:70]
+
+
+def dedupe_add(out, used, s):
+    if not s:
+        return False
+    k = _key(s)
+    if k and k not in used:
+        used.add(k)
+        out.append(s)
+        return True
+    return False
+
+
+def stage_notes(s, idx, total, zh):
+    role = s.get("role", "content")
+    title = shorten(clean_sentence(s.get("title", "")), 66)
+    if title.endswith(".") and not title.endswith("…"):
+        title = title[:-1]
+    ev = s.get("evidence") or []
+    page = ev[0].get("page", "?") if ev else "?"
+    ref = ((s.get("visual") or {}).get("ref") or (ev[0].get("ref") if ev else "") or "")
+    if role == "title":
+        return ("开场（约 30 秒）：先提问题、再给一句话答案，点明本文的一手证据（图/表）与结论，不要逐条念标题；为下一页路线图做铺垫。"
+                if zh else
+                "Open (~30 s): state the question, then the one-sentence answer, and point to the primary evidence (figure/table) and conclusion; do not read the title slide aloud — set up the roadmap.")
+    if role == "outline":
+        return ("先给听众地图：按“问题→方法→证据→结论”的顺序交代路线，说明每段对应页码，并提醒证据均可回查原文页码、可随时打断提问。"
+                if zh else
+                "Give the map first: question → method → evidence → conclusion, with page locations; tell the audience every claim is page-cited and questions can interrupt.")
+    if role == "background":
+        return (("先交代领域共识，再落到本文切口：%s。若被问“为什么重要”，回指第 %s 页原文；讲完过渡到下一页的方法。" % (title, page))
+                if zh else
+                ("Set up the field, then land on this paper's angle: %s. If asked why it matters, cite p.%s; then transition to the method." % (title, page)))
+    if role == "method":
+        return (("按“数据→方法→评价”的顺序讲，只保留读懂结果所必需的设定：%s。公式与超参留附录，结尾明确交接给证据页。" % title)
+                if zh else
+                ("Walk data → method → evaluation, keeping only settings needed to read the results: %s. Leave formulas/hyper-parameters to backup and hand off to the evidence pages." % title))
+    if role == "result":
+        where = (("%s, p.%s" % (ref, page)) if ref else ("p.%s" % page))
+        return (("本页只讲一个结论：%s。先指图中的坐标轴/图例或表头，再给关键对比或数字；证据见 %s。若被追问，回引该页原图注，不要扩展成新结论。" % (title, where))
+                if zh else
+                ("One claim only: %s. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on %s. If challenged, quote that caption — do not add new claims." % (title, where)))
+    if role == "discussion":
+        return (("区分作者结论与推测：%s。先讲含义，再主动说局限与后续所需证据，避免把相关性说成因果。" % title)
+                if zh else
+                ("Separate claims from speculation: %s. Explain the meaning, then name the limitations and the evidence still needed; do not turn correlation into causation." % title))
+    if role == "conclusion":
+        return (("用两句话收束：问题与答案，再加一句下一步：%s。停在本页回答问题，不要再开新点。" % title)
+                if zh else
+                ("Close in two sentences — question, answer, one next step: %s. Hold this slide for questions and do not open new points." % title))
+    return (("围绕本页主张展开：%s（证据 p.%s）。" % (title, page)) if zh else
+            ("Support this page's claim: %s (evidence p.%s)." % (title, page)))
 
 
 def make_plan(paper, inv, target=None):
-    c = inv.get("constraints", {})
+    c = inv.get("constraints", {}) or {}
     if target is None:
         target = c.get("slide_count") or 10
     target = max(2, min(18, int(target)))
-    lang = (c.get("language") or paper.get("language_hint") or "en")
+    lang = c.get("language") or paper.get("language_hint") or "en"
     zh = str(lang).lower().startswith("zh")
     if zh and paper.get("language_hint") == "zh":
         lang = "zh"
 
+    sents = page_sentences(paper)
+    sec_prose = {}
+
+    def prose(sec):
+        if not sec:
+            return []
+        sid = id(sec)
+        if sid not in sec_prose:
+            sn = norm_text(sec.get("text", ""))
+            sec_prose[sid] = [x["text"] for x in sents if x["norm"] in sn]
+        return sec_prose[sid]
+
     abstract_sec = find_section(paper, {"abstract", "summary", "摘要"}, ["abstract", "摘要"])
-    intro_sec = find_section(paper, {"introduction", "background"}, ["introduction", "background", "引言"])
-    method_sec = find_section(paper, {"methods", "method", "methodology", "materials and methods", "methods and materials"},
-                              ["method", "experimental", "方法"])
+    intro_sec = find_section(paper, {"introduction", "background"}, ["introduction", "引言"])
+    bg_sec = find_section(paper, {"background", "related work"}, ["background", "related"])
+    method_sec = find_section(
+        paper,
+        {"methods", "method", "methodology", "materials and methods", "methods and materials",
+         "model", "model architecture", "approach", "experimental setup"},
+        ["method", "experimental", "方法", "model", "architecture", "approach", "framework", "design",
+         "模型", "架构", "实验"],
+    )
+    train_sec = find_section(paper, {"training", "training details", "experimental setup"},
+                             ["training", "训练"])
     result_sec = find_section(paper, {"results", "results and discussion", "experimental results"},
                               ["result", "结果"])
     discuss_sec = find_section(paper, {"discussion", "discussion and conclusions"}, ["discussion", "讨论"])
-    concl_sec = find_section(paper, {"conclusion", "conclusions", "conclusion and future work", "结论"}, ["conclusion", "结论"])
+    concl_sec = find_section(paper, {"conclusion", "conclusions", "conclusion and future work", "结论"},
+                             ["conclusion", "结论"])
 
-    all_norm = norm_text(paper["text"])
+    all_norm = norm_text(paper.get("text", ""))
 
     def valid_quote(q):
-        return bool(q) and norm_text(q)[:80] and norm_text(q) in all_norm
+        return bool(q) and bool(norm_text(q)) and norm_text(q) in all_norm
 
     def best_quote(*cands):
         for q in cands:
             q = strip_ws(q)
             if valid_quote(q):
                 return q
-        # fall back to a verbatim 60-char window from page 1
-        p1 = paper["page_texts"][0]["text"] if paper["page_texts"] else ""
+        p1 = paper["page_texts"][0]["text"] if paper.get("page_texts") else ""
         return strip_ws(p1[:80])
 
-    # title slide
-    p1_lines = [strip_ws(x) for x in (paper["page_texts"][0]["text"].splitlines() if paper["page_texts"] else []) if strip_ws(x)]
-    title = strip_ws(paper["title"])
+    # ---------------- title slide ----------------
+    p1_lines = [strip_ws(x) for x in ((paper.get("page_texts") or [{}])[0].get("text") or "").splitlines()
+                if strip_ws(x)]
+    title = strip_ws(paper.get("title") or "")
     if len(title) > 110:
         title = shorten(title, 110)
     sub_bits = []
@@ -119,192 +365,426 @@ def make_plan(paper, inv, target=None):
             break
     subtitle = " · ".join(sub_bits[:2]) if sub_bits else ("学术汇报" if zh else "Academic presentation")
 
-    abs_sents = section_sentences(paper, abstract_sec, 8) or split_sentences(paper["text"])[:6]
-    intro_sents = section_sentences(paper, intro_sec, 8)
-    method_sents = section_sentences(paper, method_sec, 10) or [s for s in abs_sents if re.search(r"method|we |approach|model|data", s, re.I)][:4]
-    result_sents = section_sentences(paper, result_sec, 14) or [s for s in abs_sents if re.search(r"\d|%|increase|higher|lower", s)]
-    disc_sents = section_sentences(paper, discuss_sec, 10)
-    concl_sents = section_sentences(paper, concl_sec, 8) or abs_sents[-2:]
+    abs_prose = prose(abstract_sec)
+    if not abs_prose:
+        abs_prose = [x["text"] for x in sents[:6]]
+    intro_prose = prose(intro_sec)
+    bg_prose = prose(bg_sec)
+    method_prose = prose(method_sec)
+    train_prose = prose(train_sec)
+    result_prose = prose(result_sec)
+    disc_prose = prose(discuss_sec)
+    concl_prose = prose(concl_sec)
 
-    first_abs = abs_sents[0] if abs_sents else best_quote(title)
+    all_prose = []
+    seen_all = set()
+    for sec in paper.get("sections", []):
+        h = (sec.get("heading") or "").lower()
+        if any(k in h for k in ("references", "reference", "acknowledg", "appendix", "funding",
+                                "visualization", "参考文献", "致谢", "附录")):
+            continue
+        for s in prose(sec):
+            k = _key(s)
+            if k and k not in seen_all:
+                seen_all.add(k)
+                all_prose.append(s)
+    if not all_prose:
+        all_prose = abs_prose[:]
+
+    first_abs_raw = abs_prose[0] if abs_prose else best_quote(title)
+    first_abs = best_quote(first_abs_raw)
+    used = set()
     slides = []
 
-    def add(role, title_, bullets, notes, evidence, visual=None):
+    def add(role, title_, bullets, evidence, visual=None):
+        clean_b = []
+        seen_b = set()
+        for b in bullets:
+            b = strip_ws(b)
+            if not b or _key(b) in seen_b:
+                continue
+            seen_b.add(_key(b))
+            clean_b.append(b)
         slides.append({
             "id": "S%d" % (len(slides) + 1),
             "role": role,
             "title": strip_ws(title_)[:110],
-            "bullets": [shorten(b, 135) for b in bullets if strip_ws(b)][:4],
+            "bullets": [short_bullet(b, 135) for b in clean_b][:4],
             "visual": visual,
-            "notes": strip_ws(notes),
-            "evidence": evidence,
+            "notes": "",
+            "evidence": [e for e in (evidence or []) if e.get("quote")],
         })
 
-    # S1 title
-    add("title", title, [],
-        ("开场：说明本文要解决的问题与一句话结论；给出论文标题与出处。" if zh else
-         "Open with the question and a one-sentence answer; introduce the paper title and venue."),
-        [{"type": "page", "page": 1, "quote": first_abs, "locator": "Abstract"}])
+    # ---------------- S1 title ----------------
+    add("title", title, [], [{"type": "page", "page": 1, "quote": first_abs, "locator": "Abstract"}])
     slides[-1]["subtitle"] = subtitle
 
-    # S2 outline: list the paper's own spine (real section headings, in order)
-    skip_heads = ("front matter", "references", "acknowledg", "acknowledgement", "funding",
-                  "appendix", "参考文献", "致谢", "附录")
-    spine = [x for x in (paper.get("sections") or [])
-             if not any(k in (x.get("heading") or "").lower() for k in skip_heads)]
-    outline_items = [shorten(x["heading"], 46) for x in spine[:5]]
+    # ---------------- S2 outline ----------------
+    def _sec_label(sec, label_zh, label_en, default_pages=1):
+        if not sec:
+            return None
+        h = clean_sentence(sec.get("heading") or "")
+        if not h:
+            return None
+        lab = label_zh if zh else label_en
+        return "%s: %s (p.%s)" % (lab, shorten(h, 38), sec.get("page", default_pages))
+
+    outline_items = []
+    for sec, lz, le in [(intro_sec or abstract_sec, "背景与问题", "Background & question"),
+                        (method_sec, "方法", "Method"),
+                        (result_sec, "关键证据", "Evidence"),
+                        (concl_sec or discuss_sec, "讨论与结论", "Discussion & conclusion")]:
+        it = _sec_label(sec, lz, le)
+        if it and it not in outline_items:
+            outline_items.append(it)
     if not outline_items:
-        outline_items = ["Background", "Methods", "Results", "Conclusion"]
-    add("outline", "话路由论文主线决定：问题 → 方法 → 证据 → 结论" if zh else
-        "The story: question, method, evidence, conclusion",
+        outline_items = ["Background", "Method", "Evidence", "Conclusion"]
+    add("outline",
+        "报告路线：问题 → 方法 → 证据 → 结论" if zh else "Roadmap: question → method → evidence → conclusion",
         outline_items[:4],
-        ("本页给出页序逻辑：为什么先讲方法再讲结果；提示听众每页要抓的主张。" if zh else
-         "Explain the page order and the claim each section must land."),
-        [{"type": "section", "page": first_abs and 1 or 1, "quote": first_abs, "locator": "Abstract"}])
+        [{"type": "section", "page": 1, "quote": first_abs, "locator": "Abstract"}])
 
-    # S3 background / question
-    bg_bullets = (intro_sents[:2] + abs_sents[:1]) if intro_sents else abs_sents[:3]
-    bg_bullets = [b for i, b in enumerate(bg_bullets) if b not in bg_bullets[:i]]
-    add("background", "研究背景与核心问题" if zh else "Research gap and question",
-        [shorten(b, 135) for b in bg_bullets[:3]],
-        ("交代领域背景与未解决问题；指出本文切口。若被问“为什么重要”，引用本页原文定位。" if zh else
-         "Set up the gap and this paper's angle; quote the source if asked why it matters."),
-        [{"type": "quote", "page": paper["sections"][0]["page"] if paper["sections"] else 1,
-          "quote": best_quote(bg_bullets[0] if bg_bullets else first_abs),
-          "locator": (intro_sec or abstract_sec or {}).get("heading", "Abstract")}])
+    # ---------------- S3 background ----------------
+    bg_pool = abs_prose + intro_prose + bg_prose
+    angle_want = [r"we (?:propose|present|introduce|develop|design|study|investigate|examine|address|analy[sz]e|report|show|demonstrate|test|evaluat|quantif)",
+                  r"this (?:paper|study|work|article|report)", r"here,? we", r"in this work", r"本文",
+                  r"我们(?:提出|研究|报道|设计|构建|开发|测试|评估)"]
+    gap_want = [r"however", r"remain(?:s|ed)?", r"challeng", r"problem", r"difficult", r"limitation",
+                r"lack(?:s|ing)?", r"limit(?:s|ed|ing)?", r"open question", r"unclear", r"yet to", r"cannot",
+                r"preclud", r"constrain", r"expensive", r"inefficient", r"尽管", r"然而",
+                r"问题", r"挑战", r"不足", r"难以", r"尚"]
+    angle = (best_matched(bg_pool, angle_want, k=1, ranked=True) or [None])[0]
+    gap = None
+    gap_cands = [s for s in bg_pool
+                 if any(re.search(w, s, re.I) for w in gap_want)
+                 and (not angle or _key(s) != _key(angle))]
+    if gap_cands:
+        gap = (best_by(gap_cands, gap_want, ranked=True) or [None])[0]
+    if angle:
+        bg_title_src = angle
+    elif gap:
+        bg_title_src = gap
+    elif intro_prose:
+        bg_title_src = intro_prose[0]
+    elif bg_pool:
+        bg_title_src = bg_pool[0]
+    else:
+        bg_title_src = title
+    context = None
+    for s in bg_pool + abs_prose:
+        if (_key(s) != _key(bg_title_src) and (not angle or _key(s) != _key(angle))
+                and (not gap or _key(s) != _key(gap))):
+            context = s
+            break
+    bg_bullets = []
+    dedupe_add(bg_bullets, used, context)
+    if gap and _key(gap) != _key(bg_title_src):
+        dedupe_add(bg_bullets, used, gap)
+    if len(bg_bullets) < 2:
+        for s in bg_pool + abs_prose:
+            if len(bg_bullets) >= 2:
+                break
+            if _key(s) != _key(bg_title_src):
+                dedupe_add(bg_bullets, used, s)
+    if bg_title_src:
+        used.add(_key(bg_title_src))
+    bg_title = shorten(clean_sentence(bg_title_src), 90)
+    bg_title = bg_title or ("研究背景与核心问题" if zh else "Background and research gap")
+    bg_ev = []
+    if gap:
+        bg_ev.append({"type": "quote", "page": 1, "quote": best_quote(gap),
+                      "locator": (intro_sec or abstract_sec or {}).get("heading", "Introduction")})
+    if angle and (not gap or _key(angle) != _key(gap)):
+        bg_ev.append({"type": "quote", "page": 1, "quote": best_quote(angle),
+                      "locator": (abstract_sec or intro_sec or {}).get("heading", "Abstract")})
+    if not bg_ev:
+        bg_ev = [{"type": "page", "page": 1, "quote": best_quote(bg_title_src or first_abs), "locator": "Abstract"}]
+    add("background", bg_title, bg_bullets[:3], bg_ev)
 
-    # S4 methods
-    m_bullets = method_sents[:3] or abs_sents[1:4]
-    m_page = (method_sec or paper["sections"][0] if paper["sections"] else {"page": 1}).get("page", 1)
-    add("method", "方法：数据、模型与验证流程" if zh else "Methods: data, model, and validation",
-        [shorten(b, 135) for b in m_bullets],
-        ("按“数据→方法→评价”顺序讲，只保留理解结果所必需的细节；细节留附录。" if zh else
-         "Walk data → method → evaluation; keep only details needed to read the results."),
-        [{"type": "quote", "page": m_page, "quote": best_quote(m_bullets[0] if m_bullets else first_abs),
+    # ---------------- S4 method ----------------
+    m_prose = list(method_prose)
+    m_pool = list(method_prose) + list(train_prose)
+    if len(m_pool) < 2:
+        extra = [s for s in (abs_prose + intro_prose)
+                 if re.search(r"we (?:use|used|employ|measure|collect|grow|train|evaluat|apply|adopt|perform|design|build|dev)|dataset|participant|samples?", s, re.I)]
+        m_pool = m_pool + [s for s in extra if _key(s) not in {_key(x) for x in m_pool}]
+    cite_visual = re.compile(r"\b(?:figure|fig\.?|table)\s*\d", re.I)
+    m_title_pool = [s for s in m_prose if not cite_visual.search(s)] or m_pool
+    m_title_want = [r"we (?:propose|present|introduce|employ|use|design|build|compute|perform|apply)",
+                    r"follows this overall", r"architecture", r"consists?", r"composed of",
+                    r"encoder", r"decoder", r"attention mechanism"]
+    m_title_src = (best_matched(m_title_pool, m_title_want,
+                                avoid=[r"^this (?:mimics|is|means|allows)", r"\[\d"]) or [None])[0]
+    if m_title_src is None:
+        m_title_src = m_pool[0] if m_pool else (angle or gap or first_abs)
+    m_title = shorten(clean_sentence(m_title_src), 94)
+    if not m_title:
+        m_title = "方法：数据、模型与评估" if zh else "Method: data, model, and evaluation"
+    used.add(_key(m_title_src))
+    data_want = [r"\bdata(?:set)?\b", r"sample", r"participant", r"subject", r"patient", r"specimen",
+                 r"plants?", r"crops?", r"materials?", r"grown", r"collected", r"measured", r"survey",
+                 r"train(?:ed|ing)? on", r"数据", r"样本", r"材料", r"采集", r"测量", r"对象"]
+    eval_want = [r"evaluat", r"metric", r"precision", r"recall", r"\bf1\b", r"validat", r"test set",
+                 r"baseline", r"compar(?:e|ed|ison)", r"statistic", r"significan", r"assess",
+                 r"cross-valid", r"beam search", r"hyperparameter", r"checkpoint", r"averag(?:e|ed|ing) the last",
+                 r"评价", r"评估", r"指标", r"验证", r"对照", r"显著", r"检验"]
+    cfg_want = [r"composed of", r"stack of", r"identical layers", r"dimension", r"multi-head",
+                r"heads?", r"hyperparameter", r"optimizer", r"dropout", r"batch", r"learning rate",
+                r"residual connection", r"batch", r"参数", r"维度", r"层", r"优化器", r"正则"]
+    def _pick(pool, want, exclude):
+        for s in best_matched(pool, want, k=4, ranked=True):
+            if _key(s) not in exclude:
+                return s
+        return None
+
+    excl = {_key(m_title_src)} | used
+    m_data = _pick(m_pool, data_want, excl)
+    m_cfg = _pick(m_pool, cfg_want, excl)
+    m_eval = _pick(m_pool + result_prose, eval_want, excl)
+    m_bullets = []
+    for cand in (m_data, m_cfg, m_eval):
+        if cand and _key(cand) != _key(m_title_src):
+            dedupe_add(m_bullets, used, cand)
+    for s in m_pool:
+        if len(m_bullets) >= 3:
+            break
+        if _key(s) != _key(m_title_src):
+            dedupe_add(m_bullets, used, s)
+    if not m_bullets:
+        for s in (abs_prose + intro_prose):
+            if len(m_bullets) >= 2:
+                break
+            if _key(s) != _key(m_title_src):
+                dedupe_add(m_bullets, used, s)
+    add("method", m_title, m_bullets[:3],
+        [{"type": "quote", "page": (method_sec or {}).get("page", 1), "quote": best_quote(m_title_src),
           "locator": (method_sec or {}).get("heading", "Methods")}])
 
-    # Results slides (one main figure/table per slide where possible)
-    caps = list(paper["captions"])
-    fig_caps = [x for x in caps if x.get("image")] or caps
-    n_text_slides = max(0, target - 5 - min(len(fig_caps), 4))
-    results_added = 0
+    # ---------------- Results slides (figures / tables) ----------------
+    caps = [c for c in (paper.get("captions") or []) if c.get("image")] or list(paper.get("captions") or [])
+    if caps:
+        def _cap_score(c):
+            n = (c.get("text") or "")
+            sc = 2.0 if c.get("image") else 0.0
+            sc += 1.0 if c.get("kind") == "figure" else 0.7
+            try:
+                num = int(re.sub(r"[^0-9]", "", str(c.get("num") or "")) or 0)
+            except Exception:
+                num = 0
+            if c.get("kind") == "figure":
+                sc += 0.6 if 1 <= num <= 2 else 0.0
+            else:
+                sc += 0.5 if num == 2 else (0.2 if num == 1 else 0.0)
+            sc += 0.3 if len(n) > 60 else 0.0
+            return sc
+        res_budget = max(1, target - 6)
+        if len(caps) > res_budget:
+            chosen = sorted(caps, key=_cap_score, reverse=True)[:res_budget]
+            order = {id(x): i for i, x in enumerate(caps)}
+            chosen.sort(key=lambda x: order.get(id(x), 0))
+            caps = chosen
 
-    def result_evidence(cap):
-        q = best_quote(cap["text"], (cap["text"] or "")[:120])
-        return [{"type": "figure" if cap["kind"] == "figure" else "table", "ref": cap["ref"],
-                 "page": cap["page"], "quote": q, "locator": cap["ref"]}]
+        def _find_citing(cap):
+            num = str(cap.get("num") or "")
+            tok = r"(?:table|表)" if cap.get("kind") == "table" else r"(?:figure|fig\.?|图)"
+            pat = re.compile(tok + r"\s*0*" + re.escape(num) + r"\b", re.I)
+            for pool in (result_prose, all_prose):
+                scored = []
+                for s in pool:
+                    ms = strip_ws(s)
+                    if not (28 <= len(ms) <= 270) or _key(ms) in used:
+                        continue
+                    if CAP_START.match(ms) or is_junk_sentence(ms):
+                        continue
+                    mm = pat.search(ms)
+                    if not mm or mm.start() > 230:
+                        continue
+                    sc = 0.0
+                    if re.search(r"\d", ms):
+                        sc += 0.5
+                    if re.search(r"outperform|improv|achiev|higher|lower|increase|decrease|significant|better|reduc|提升|提高|降低|优于|显著", ms, re.I):
+                        sc += 0.5
+                    sc -= max(0, len(ms) - 200) / 200.0
+                    scored.append((sc, ms))
+                if scored:
+                    scored.sort(key=lambda x: -x[0])
+                    ms = scored[0][1]
+                    mm = pat.search(ms)
+                    tail = ms[mm.end():] if mm else ""
+                    dot = tail.find(". ")
+                    if 0 <= dot <= 60:
+                        ms = ms[:mm.end() + dot + 1]
+                    return ms
+            return None
 
-    for cap in fig_caps:
-        if results_added >= max(1, target - 6):
-            break
-        cap_clean = re.sub(r"^\s*(Fig(?:ure)?\.?|Table|图|表)\s*[0-9A-Za-z]+\s*[.:：|]?\s*", "", cap["text"]).strip()
-        ttl = shorten(cap_clean.split(". ")[0] if ". " in cap_clean else cap_clean, 62)
-        if not ttl or len(ttl) < 6:
-            ttl = cap["ref"]
-        # find sentence in results mentioning this ref
-        m_sent = None
-        num = cap["num"]
-        tok = r"(table|表)" if cap["kind"] == "table" else r"(figure|fig\.?|图)"
-        pat = re.compile(tok + r"\s*%s\b" % re.escape(num), re.I)
-        for s in result_sents:
-            if pat.search(s):
-                m_sent = s
+        def _neighbor_bullet(m_sent):
+            """A nearby supporting sentence from the same paragraph/section."""
+            vis_cite = re.compile(r"\b(?:figure|fig\.?|table|图|表)\s*\d", re.I)
+            for pool in (result_prose, method_prose, all_prose):
+                if m_sent not in pool:
+                    continue
+                i = pool.index(m_sent)
+                cands = []
+                for j in (i + 1, i + 2, i + 3, i - 1, i - 2):
+                    if 0 <= j < len(pool):
+                        s = pool[j]
+                        if (28 <= len(s) <= 300 and _key(s) not in used
+                                and not vis_cite.search(s) and not is_junk_sentence(s)):
+                            cands.append(s)
+                for s in cands:
+                    if len(s) >= 55:
+                        return s
+                if cands:
+                    return cands[0]
+            return None
+
+        for cap in caps:
+            cap_clean = re.sub(r"^\s*(?:Fig(?:ure)?\.?|Table|图|表)\s*[0-9A-Za-z]+\s*[.:：|]?\s*", "",
+                               cap.get("text") or "").strip()
+            m_sent = _find_citing(cap)
+            if m_sent:
+                title_txt = shorten(clean_sentence(m_sent), 92)
+                sup = _neighbor_bullet(m_sent)
+                bl = [sup] if sup else []
+            else:
+                parts = _split_terminals(clean_sentence(cap_clean))
+                title_txt = shorten(parts[0] if parts else "", 88)
+                bl = [p for p in parts[1:]
+                      if len(p) >= 40 and not re.search(r"best viewed|shown only|colors? represent", p, re.I)][:1]
+            if not title_txt:
+                title_txt = cap.get("ref") or "Result"
+            img = cap.get("image")
+            visual = ({"type": "image", "image": img, "ref": cap.get("ref"),
+                       "caption": shorten(cap.get("text") or "", 190), "page": cap.get("page"),
+                       "takeaway": shorten(clean_sentence(m_sent or cap_clean or cap.get("text") or ""), 110)}
+                      if img else None)
+            evs = [{"type": "figure" if cap.get("kind") == "figure" else "table",
+                    "ref": cap.get("ref"), "page": cap.get("page"),
+                    "quote": best_quote(cap.get("text")), "locator": "%s caption" % (cap.get("ref") or "figure")}]
+            if m_sent and _key(m_sent) != _key(cap.get("text")):
+                evs.append({"type": "quote", "page": cap.get("page"), "quote": best_quote(m_sent),
+                            "locator": "text citing %s" % (cap.get("ref") or "figure")})
+            add("result", title_txt, [short_bullet(b, 130) for b in bl[:2]], evs, visual=visual)
+            if m_sent:
+                used.add(_key(m_sent))
+            if cap_clean:
+                used.add(_key(cap_clean))
+
+    # ---------------- extra text-only result slides to fill target ----------------
+    pool = [s for s in (result_prose + all_prose) if _key(s) not in used and not is_junk_sentence(s)]
+    while len(slides) + 2 < target and pool:
+        group = []
+        for s in pool:
+            if _key(s) in used:
+                continue
+            group.append(s)
+            used.add(_key(s))
+            if len(group) >= 3:
                 break
-        clean_claim = False
-        if m_sent:
-            ms = strip_ws(m_sent)
-            mm = pat.search(ms)
-            if mm and len(ms) <= 220 and mm.start() <= 100 and not re.match(r"^\d+(?:\.\d+)*\s", ms):
-                tail_dot = ms.find(".", mm.end())
-                if 0 <= tail_dot <= mm.end() + 6:
-                    ms = ms[:tail_dot + 1]
-                title_txt = shorten(ms, 82)
-                clean_claim = True
-        if clean_claim:
-            bl = [shorten(cap_clean, 135)] if cap_clean else []
-            vis_cap = shorten(cap["text"], 190)
-        else:
-            title_txt = ("%s｜" if zh else "%s | ") % cap["ref"] + ttl
-            bl = []
-            vis_cap = shorten(cap["text"], 190)
-        img = cap.get("image")
-        visual = ({"type": "image", "image": img, "ref": cap["ref"],
-                   "caption": vis_cap, "page": cap["page"],
-                   "takeaway": shorten(m_sent or cap_clean, 100)} if img else None)
-        add("result", title_txt,
-            bl[:3],
-            ("这一页只讲一个结论：%s。读图时先指坐标轴/图例，再给关键数字；不要照读图注。" if zh else
-             "One claim per slide: %s. Point to axes/legend, then the key number.") % shorten(m_sent or cap_clean, 70),
-            result_evidence(cap), visual=visual)
-        results_added += 1
-
-    while results_added < max(1, target - 6) and result_sents:
-        i = results_added * 2
-        bl = [shorten(s, 135) for s in result_sents[i:i + 3]]
-        if not bl:
+        if not group:
             break
-        rpage = (result_sec or {"page": 1})["page"]
-        add("result", ("关键结果 %d" if zh else "Key result %d") % (results_added + 1), bl,
-            ("报结果时先给结论再给证据数字；强调与对照/基线的差异。" if zh else
-             "State the claim, then the evidence number; contrast against baseline."),
-            [{"type": "quote", "page": rpage, "quote": best_quote(bl[0]), "locator": (result_sec or {}).get("heading", "Results")}])
-        results_added += 1
+        title_src = group[0]
+        title_txt = shorten(clean_sentence(title_src), 90) or ("关键结果" if zh else "Key evidence")
+        bl = [short_bullet(s, 130) for s in group[1:3]]
+        add("result", title_txt, bl,
+            [{"type": "quote", "page": 1, "quote": best_quote(title_src),
+              "locator": (result_sec or {}).get("heading", "Results")}])
 
-    # Discussion / limitations
-    lim_sents = [s for s in (disc_sents + concl_sents + abs_sents) if re.search(
-        r"limitation|limited|future|further|however|constraint|caveat|尚未|局限|不足|未来|然而", s, re.I)][:3]
-    d_bullets = (disc_sents[:3] if disc_sents else concl_sents[:3]) + (lim_sents[:1] if lim_sents else [])
-    if not d_bullets:
-        d_bullets = abs_sents[-2:]
-    d_page = (discuss_sec or concl_sec or {"page": paper["pages"]}).get("page", paper["pages"])
-    add("discussion", "讨论：结果意味着什么、边界在哪里" if zh else "Discussion: what it means and where it stops",
-        [shorten(b, 135) for b in d_bullets[:3]],
-        ("区分作者结论与推测；主动说出局限，并指出哪些后续证据能补齐。" if zh else
-         "Separate claims from speculation; name the limitations and what evidence would settle them."),
-        [{"type": "quote", "page": d_page, "quote": best_quote(d_bullets[0] if d_bullets else first_abs),
-          "locator": (discuss_sec or concl_sec or {}).get("heading", "Discussion")}])
+    # ---------------- Discussion / limitations ----------------
+    d_pool = disc_prose or concl_prose or abs_prose[-2:] or all_prose[-2:]
+    d_fresh = [s for s in d_pool if _key(s) not in used] or d_pool
+    interp = (best_matched(d_fresh, [r"significantly faster", r"can be trained", r"we (?:presented|proposed|show|demonstrat|find|conclude)",
+                               r"suggest", r"indicat", r"imply", r"demonstrat", r"show that", r"reveal",
+                               r"highlight", r"support", r"consistent with", r"excited", r"future",
+                               r"these (?:results|findings)", r"our (?:results|findings)",
+                               r"表明", r"说明", r"提示", r"支持", r"一致"]) or [None])[0]
+    limits = (best_matched(d_fresh, [r"future work", r"plan to", r"next step", r"limitation", r"limited", r"caveat",
+                               r"constraint", r"cannot", r"can't", r"not (?:possible|able|address|capture)",
+                               r"however", r"further", r"remain", r"extend", r"apply (?:them|it) to",
+                               r"尚未", r"局限", r"不足", r"未来", r"进一步", r"然而"]) or [None])[0]
+    limits2 = None
+    for s in best_matched(d_fresh, [r"plan to", r"extend", r"investigate", r"future work", r"another research",
+                              r"next (?:step|version)", r"apply (?:them|it) to", r"further",
+                              r"进一步", r"未来", r"后续"], avoid=[r"^we are excited"], k=3, ranked=True):
+        if limits is None or _key(s) != _key(limits):
+            limits2 = s
+            break
+    d_title_src = interp or (d_fresh[0] if d_fresh else None) or first_abs
+    d_title = shorten(clean_sentence(d_title_src), 90) or ("讨论：含义、局限与下一步" if zh else "Discussion: meaning, limits, next steps")
+    used.add(_key(d_title_src))
+    d_bullets = []
+    for cand in (limits, limits2):
+        if cand and _key(cand) != _key(d_title_src):
+            dedupe_add(d_bullets, used, cand)
+    for s in d_pool + abs_prose[-2:]:
+        if len(d_bullets) >= 2:
+            break
+        if _key(s) != _key(d_title_src):
+            dedupe_add(d_bullets, used, s)
+    if not d_bullets and d_pool:
+        d_bullets = [d_pool[-1]]
+    d_ev = [{"type": "quote", "page": (discuss_sec or concl_sec or {}).get("page", paper.get("pages", 1)),
+             "quote": best_quote(limits or interp or d_title_src),
+             "locator": (discuss_sec or concl_sec or {}).get("heading", "Discussion")}]
+    add("discussion", d_title, d_bullets[:3], d_ev)
 
-    # Conclusion
-    c_bullets = concl_sents[:3] or abs_sents[-2:]
-    c_page = (concl_sec or {"page": paper["pages"]}).get("page", paper["pages"])
-    add("conclusion", "结论：三条带走的信息" if zh else "Conclusions: three takeaways",
-        [shorten(b, 135) for b in c_bullets],
-        ("用三句话收束：问题、答案、下一步；停在这一页回答问题。" if zh else
-         "Close with question, answer, next step; hold this slide for questions."),
-        [{"type": "quote", "page": c_page, "quote": best_quote(c_bullets[0] if c_bullets else first_abs),
+    # ---------------- Conclusion ----------------
+    c_pool = concl_prose or abs_prose[-2:] or all_prose[-2:]
+    c_find_pool = [s for s in (list(c_pool) + list(abs_prose)) if _key(s) not in used]
+    if not c_find_pool:
+        c_find_pool = list(c_pool)
+    c_main = (best_matched(c_find_pool, [r"we (?:show|demonstrat|find|found|conclude|propose|present|introduce)",
+                               r"our (?:model|method|approach|framework) (?:achieves|outperforms|reaches)",
+                               r"\d+\.\d+ ?bleu", r"in (?:this|our) (?:paper|study|work)", r"overall",
+                               r"in summary", r"these results", r"state[- ]of[- ]the[- ]art",
+                               r"本文", r"结论", r"综上", r"表明", r"发现", r"提出"]) or [None])[0]
+    if c_main is None and c_pool:
+        c_main = c_pool[0]
+    c_title = shorten(clean_sentence(c_main or first_abs), 90) or ("结论" if zh else "Conclusion")
+    used.add(_key(c_main or ""))
+    c_bullets = []
+    for s in c_pool:
+        if len(c_bullets) >= 2:
+            break
+        if c_main and _key(s) == _key(c_main):
+            continue
+        dedupe_add(c_bullets, used, s)
+    if len(c_bullets) < 2:
+        for s in (abs_prose[-2:] + all_prose[-2:]):
+            if len(c_bullets) >= 2:
+                break
+            if c_main and _key(s) == _key(c_main):
+                continue
+            dedupe_add(c_bullets, used, s)
+    add("conclusion", c_title, c_bullets[:3],
+        [{"type": "quote", "page": (concl_sec or {}).get("page", paper.get("pages", 1)),
+          "quote": best_quote(c_main or first_abs),
           "locator": (concl_sec or {}).get("heading", "Conclusion")}])
 
-    # normalize to target slide count: drop trailing result slides first, keep conclusion
+    # trim slides beyond target: drop trailing result slides first, keep bookends
     while len(slides) > target:
         idxs = [i for i, x in enumerate(slides) if x["role"] == "result"]
         if idxs:
             slides.pop(idxs[-1])
         else:
-            slides.pop(-1)
-    while len(slides) < target and len(slides) < 18:
-        # add an extra evidence slide from result sentences if available
-        extra = [s for s in result_sents if s]
-        idx = len(slides)
-        if not extra:
-            break
-        i = (idx * 2) % max(1, len(extra) - 1)
-        bl = [shorten(s, 135) for s in extra[i:i + 2]]
-        slides.insert(-1, {
-            "id": "", "role": "result",
-            "title": ("补充证据：%d" if zh else "Supporting evidence %d") % idx,
-            "bullets": bl, "visual": None,
-            "notes": ("补充一页证据支撑主结果，避免堆图；强调其与主结论的依赖关系。" if zh else
-                      "One supporting evidence page; tie it back to the main claim."),
-            "evidence": [{"type": "quote", "page": (result_sec or {"page": 1})["page"],
-                          "quote": best_quote(bl[0]), "locator": (result_sec or {}).get("heading", "Results")}],
-        })
+            for role in ("discussion", "conclusion", "method", "background"):
+                ridx = [i for i, x in enumerate(slides) if x["role"] == role]
+                if ridx:
+                    slides.pop(ridx[-1])
+                    break
+            else:
+                slides.pop(-1)
 
+    # ---------------- finalize: ids, pages, notes ----------------
     def _page_for(quote, fallback):
         nq = norm_text(quote)
         if nq:
             for pt in paper.get("page_texts") or []:
                 if nq in norm_text(pt.get("text", "")):
                     return pt.get("page", fallback)
+            for cap in paper.get("captions") or []:
+                if nq in norm_text(cap.get("text", "")):
+                    return cap.get("page", fallback)
         return fallback
 
     for i, s in enumerate(slides):
@@ -313,6 +793,12 @@ def make_plan(paper, inv, target=None):
         s["evidence"] = [e for e in s.get("evidence", []) if e.get("quote")]
         for e in s["evidence"]:
             e["page"] = _page_for(e.get("quote"), e.get("page") or 1)
+
+    total = len(slides)
+    for i, s in enumerate(slides):
+        s["notes"] = stage_notes(s, i, total, zh)
+        if len(s["notes"]) < 24:
+            s["notes"] = s["notes"] + (" 说明本页证据与页码。" if zh else " Point to the evidence and its page.")
 
     plan = {
         "schema": "paper2deck.plan.v1",
@@ -326,6 +812,7 @@ def make_plan(paper, inv, target=None):
         "slides": slides,
         "risks": [],
         "draft": True,
+        "auto_generated": True,
     }
     return plan
 
