@@ -56,7 +56,7 @@ def norm_text(s):
     }
     for k, v in trans.items():
         s = s.replace(k, v)
-    s = re.sub(r"-\s*\n\s*", "", s)          # de-hyphenate line breaks
+    s = re.sub(r"-\s*\n\s*", "-", s)          # keep compound hyphens across line breaks
     s = re.sub(r"\s+", " ", s)
     return s.strip().lower()
 
