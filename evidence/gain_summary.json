@@ -5,10 +5,10 @@
     "real": {
       "description": "真实论文 Attention Is All You Need（10 页，无模板）",
       "baseline": {
-        "measured_at": "2026-12-19T14:20:39+08:00",
-        "out_dir": "_qa/gain_base_real",
+        "measured_at": "2026-12-19T15:27:43+08:00",
+        "out_dir": "_qa/v15_gain_base_real",
         "slide_count": 9,
-        "slide_limit": 10,
+        "slide_limit": null,
         "slide_limit_ok": true,
         "deck_bytes": 38118,
         "evidence_coverage": 0.0,
@@ -35,15 +35,19 @@
         ],
         "preview_rendered": false,
         "preview_png_count": 0,
-        "rendering_record": false
+        "rendering_record": false,
+        "human_fix_pages": 9,
+        "human_fix_rate": 1.0,
+        "selfcheck_passed": null,
+        "e2e_elapsed_s": null
       },
       "skill": {
-        "measured_at": "2026-12-19T14:26:21+08:00",
-        "out_dir": "_qa/v14_out_real",
+        "measured_at": "2026-12-19T15:27:44+08:00",
+        "out_dir": "_qa/v15_out_real",
         "slide_count": 10,
         "slide_limit": 10,
         "slide_limit_ok": true,
-        "deck_bytes": 352598,
+        "deck_bytes": 352307,
         "evidence_coverage": 1.0,
         "quotes_total": 14,
         "quotes_verified": 14,
@@ -56,7 +60,7 @@
         "notes_coverage": 1.0,
         "notes_distinct_rate": 1.0,
         "mean_bullets_per_slide": 1.89,
-        "mean_bullet_chars": 72.8,
+        "mean_bullet_chars": 72.4,
         "long_bullet_rate": 0.0,
         "template_present": false,
         "deck_mode": "builtin",
@@ -69,16 +73,20 @@
         ],
         "preview_rendered": true,
         "preview_png_count": 10,
-        "rendering_record": true
+        "rendering_record": true,
+        "human_fix_pages": 0,
+        "human_fix_rate": 0.0,
+        "selfcheck_passed": true,
+        "e2e_elapsed_s": 8.97
       }
     },
     "case2": {
       "description": "同一论文 + template.pptx（7 页，模板继承）",
       "baseline": {
-        "measured_at": "2026-12-19T14:20:48+08:00",
-        "out_dir": "_qa/gain_base_case2",
+        "measured_at": "2026-12-19T15:27:47+08:00",
+        "out_dir": "_qa/v15_gain_base_case2",
         "slide_count": 6,
-        "slide_limit": 7,
+        "slide_limit": null,
         "slide_limit_ok": true,
         "deck_bytes": 34490,
         "evidence_coverage": 0.0,
@@ -95,7 +103,7 @@
         "mean_bullets_per_slide": 2.83,
         "mean_bullet_chars": 95.6,
         "long_bullet_rate": 0.176,
-        "template_present": true,
+        "template_present": false,
         "deck_mode": "naive-builtin",
         "template_or_starting_deck_preserved": false,
         "contract_keys_present": [
@@ -105,28 +113,32 @@
         ],
         "preview_rendered": false,
         "preview_png_count": 0,
-        "rendering_record": false
+        "rendering_record": false,
+        "human_fix_pages": 6,
+        "human_fix_rate": 1.0,
+        "selfcheck_passed": null,
+        "e2e_elapsed_s": null
       },
       "skill": {
-        "measured_at": "2026-12-19T14:26:21+08:00",
-        "out_dir": "_qa/v14_out_case2",
+        "measured_at": "2026-12-19T15:27:47+08:00",
+        "out_dir": "_qa/v15_out_case2",
         "slide_count": 7,
         "slide_limit": 7,
         "slide_limit_ok": true,
-        "deck_bytes": 50732,
+        "deck_bytes": 50629,
         "evidence_coverage": 1.0,
         "quotes_total": 9,
         "quotes_verified": 9,
         "quote_verified_rate": 1.0,
-        "numbers_checked": 18,
-        "numbers_verified": 18,
+        "numbers_checked": 19,
+        "numbers_verified": 19,
         "numbers_traced_rate": 1.0,
-        "units_checked": 5,
-        "units_verified": 5,
+        "units_checked": 6,
+        "units_verified": 6,
         "notes_coverage": 1.0,
         "notes_distinct_rate": 1.0,
         "mean_bullets_per_slide": 2.33,
-        "mean_bullet_chars": 69.3,
+        "mean_bullet_chars": 70.9,
         "long_bullet_rate": 0.0,
         "template_present": true,
         "deck_mode": "template",
@@ -138,17 +150,21 @@
           "sources"
         ],
         "preview_rendered": true,
-        "preview_png_count": 10,
-        "rendering_record": true
+        "preview_png_count": 7,
+        "rendering_record": true,
+        "human_fix_pages": 0,
+        "human_fix_rate": 0.0,
+        "selfcheck_passed": true,
+        "e2e_elapsed_s": 7.27
       }
     },
     "case_sd": {
       "description": "同一论文 + starting_deck.pptx（10 页，起始 deck 原位改编）",
       "baseline": {
-        "measured_at": "2026-12-19T14:20:58+08:00",
-        "out_dir": "_qa/gain_base_case_sd",
+        "measured_at": "2026-12-19T15:27:51+08:00",
+        "out_dir": "_qa/v15_gain_base_case_sd",
         "slide_count": 9,
-        "slide_limit": 10,
+        "slide_limit": null,
         "slide_limit_ok": true,
         "deck_bytes": 38118,
         "evidence_coverage": 0.0,
@@ -165,7 +181,7 @@
         "mean_bullets_per_slide": 3.0,
         "mean_bullet_chars": 139.5,
         "long_bullet_rate": 0.556,
-        "template_present": true,
+        "template_present": false,
         "deck_mode": "naive-builtin",
         "template_or_starting_deck_preserved": false,
         "contract_keys_present": [
@@ -175,15 +191,19 @@
         ],
         "preview_rendered": false,
         "preview_png_count": 0,
-        "rendering_record": false
+        "rendering_record": false,
+        "human_fix_pages": 9,
+        "human_fix_rate": 1.0,
+        "selfcheck_passed": null,
+        "e2e_elapsed_s": null
       },
       "skill": {
-        "measured_at": "2026-12-19T14:26:21+08:00",
-        "out_dir": "_qa/v14_out_case_sd",
+        "measured_at": "2026-12-19T15:27:51+08:00",
+        "out_dir": "_qa/v15_out_case_sd",
         "slide_count": 10,
         "slide_limit": 10,
         "slide_limit_ok": true,
-        "deck_bytes": 346698,
+        "deck_bytes": 346412,
         "evidence_coverage": 1.0,
         "quotes_total": 14,
         "quotes_verified": 14,
@@ -196,7 +216,7 @@
         "notes_coverage": 1.0,
         "notes_distinct_rate": 1.0,
         "mean_bullets_per_slide": 1.89,
-        "mean_bullet_chars": 72.8,
+        "mean_bullet_chars": 72.4,
         "long_bullet_rate": 0.0,
         "template_present": true,
         "deck_mode": "starting_deck",
@@ -209,8 +229,35 @@
         ],
         "preview_rendered": true,
         "preview_png_count": 10,
-        "rendering_record": true
+        "rendering_record": true,
+        "human_fix_pages": 0,
+        "human_fix_rate": 0.0,
+        "selfcheck_passed": true,
+        "e2e_elapsed_s": 8.75
       }
+    }
+  },
+  "efficiency": {
+    "definition": "human_fix_pages counts slides missing verified evidence or substantive notes (what a human still has to fix before presenting); e2e_elapsed_s comes from run_ledger (prepare + build + render + selfcheck, local reference machine, includes a simulated renderer).",
+    "plan_edits_example": {
+      "draft_snapshot": true,
+      "pages_total": 7,
+      "draft_pages": 7,
+      "pages_edited": 2,
+      "pages_edited_indices": [
+        1,
+        3
+      ],
+      "titles_edited": 1,
+      "bullets_edited": 0,
+      "notes_edited": 1,
+      "visual_edited": 0,
+      "evidence_edited": 0
+    },
+    "skill_e2e_elapsed_s": {
+      "real": 8.97,
+      "case2": 7.27,
+      "case_sd": 8.75
     }
   }
 }
