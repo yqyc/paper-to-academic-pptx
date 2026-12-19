@@ -21,6 +21,7 @@ description: "论文转学术 PPT Skill：读论文 PDF/文本 + 模板/起始 d
 | 2 | 写最终计划 | 按 `templates/slide_plan.md` 编辑 `/app/work/slides_plan.json`（可从草稿改，也可自己写）；改完把 `"draft": true` 改为 `false` 或删掉该键 | 最终 plan | 每页有 role/title/evidence/notes；引文逐字来自原文；图号对应 |
 | 3 | 构建 + 渲染 + 结果 | `python3 scripts/run_skill.py --input /input --work /app/work --out /app/output` | `out/deck.pptx`、`evidence_map.json/.md`、`preview/*.png`+PDF、`result.json` | `SELFCHECK: PASS` 且 `SKILL_RESULT: status=success|partial` |
 | 4 | 闸门 | `python3 scripts/selfcheck.py --out /app/output --work /app/work` | `work/selfcheck.json` | 退出 0（PASS）才可交付；FAIL 按行修 plan 回第 3 步 |
+| 4b |（可选）增益度量 | `python3 scripts/gain_report.py metrics --out /app/output --work /app/work -o /app/output/gain.json` | `out/gain.json` | 写出证据覆盖/引文核对率/数字核验/要点长度/备注覆盖/模板保留/预览渲染；公平对照见 `BASELINE_REPORT.md` |
 | 5 | 排错 | 看 `work/paper_brief.md` / `work/build_log.json` / `work/render_log.json`；缺图改 plan 的 `visual`；引文不匹配改成原文原句；超页数删次要页 | — | 回第 3 步 |
 | 6 | 时间不够 | `tick.py` 退出 1 时停：保证 `deck.pptx + evidence_map.json + result.json` 已存在（`status=partial` + 写清 `limitations`） | — | 交已有产物 |
 
@@ -35,7 +36,7 @@ description: "论文转学术 PPT Skill：读论文 PDF/文本 + 模板/起始 d
 
 ## 计划质量规则（对齐评分表）
 
-1. **一页一主张**：`title` 是论断句（不是“结果”“方法”这种标签）；页序沿主线 问题→方法→关键证据→解释→限制→结论。不要把摘要/段落整段搬上页。
+1. **一页一主张**：`title` 是论断句（不是“结果”“方法”这种标签）；页序沿主线 问题→方法→关键证据→解释→限制→结论。不要把摘要/段落整段搬上页。草稿 `draft_plan.py` 已去掉省略号截断（标题按从句裁到 ≤78 字符、要点 ≤110 字符），精修时保持短句。
 2. **证据逐字**：`evidence[].quote` 必须从论文原文/图注**原样复制**（保持原文语言，不翻译、不改写、不加省略改字）；`page` 用 PDF 页码（从 1 起）；`ref` 用原图/表编号（如 `Figure 2`、`Table 1`）。`selfcheck` 会逐条核对引文与页码；`result.json` 的 `slides[].sources` 同步带 `quote/page/ref/locator/verified`，`evidence_map` 另给 `support_type`（direct/supporting/context）。
 3. **数字与单位可回查**：页内出现的数值、单位、方法名、样本量必须能在论文中找到出处；`evidence_map` 会做 `numbers_verified/numbers_checked` 与 `units_verified/units_checked` 审计并在 `numbers_traced` 报出无法回查的 token；拿不准就不写数字或改为定性表述。
 4. **讲稿备注**：2–4 句，不重复页面文字；写过渡、强调点、可能被追问时的补充证据（引原文页码）与保留意见。
@@ -48,7 +49,7 @@ description: "论文转学术 PPT Skill：读论文 PDF/文本 + 模板/起始 d
 - `visual.ref` 必须是论文抽到的图注标签，否则 `visuals_resolve` 判 FAIL。
 - 每页都必须有 `notes`（≥20 字符）与至少一条带 `quote` 的 `evidence`；`quote` 必须**整句逐字且位于所标 `page`**（不做前缀/省略匹配），`page` 用整数（从 1 起）。
 - `result.json` 必含 `case_id`、`status`、`deck_path`、`evidence_map_path`、`preview`、`slides`、`sources`、`checks`、`uncertainty`、`limitations`；若 `case.json` 有 `output_contract`，字段会被映射加到顶层（映射不了的写进 `limitations`）。
-- 渲染必须真实：按 `office-renderer` CLI → `soffice/libreoffice` 顺序转 PDF/PNG + 联系表；都没有就如实 `status=partial`，不许伪造预览。`result.json.rendering` 记录 renderer、PDF/PNG 数、主题字体、deck sha256 与模板/起始 deck 使用情况。
+- 渲染必须真实：按 `dsoffice`（LibreOffice Kit CLI：`convert --input --output` / `render --input --output-dir`；经 `DSOFFICE_BIN`/`DSH_LIBREOFFICE_KIT_CLI`/runtime 自动发现）→ `office-renderer` CLI → `soffice/libreoffice` 顺序转 PDF/PNG + 联系表；都没有就如实 `status=partial`，不许伪造预览。`result.json.rendering` 记录 renderer、PDF/PNG 数、主题字体、deck sha256 与模板/起始 deck 使用情况。
 - 若 `python3 -c "import pptx"` 失败：先尝试 `python3 -m pip install --quiet python-pptx` 再重跑；仍失败则在 `result.json` 记 `status=failed` 与 `limitations`，不要手写假 pptx。
 
 ## Common Rationalizations（别这么想）
@@ -67,6 +68,7 @@ description: "论文转学术 PPT Skill：读论文 PDF/文本 + 模板/起始 d
 - `evidence_map` 出现 unverified 还声明 success
 - 用占位图/重绘曲线/编造数字
 - 每页都是 title-and-bullets、没有图/表证据页
+- 交付后没有 `rendering` 记录或 `preview` 指向不存在的 PDF/PNG（有渲染器却未用 `dsoffice`/`office-renderer` 路径）
 - `result.json` 的 `preview.pdf` 指向不存在的文件
 - 模板存在却以 builtin 模式生成（看 `build_log.json` 的 `mode`）
 
