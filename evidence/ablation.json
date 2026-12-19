@@ -1,0 +1,163 @@
+{
+  "schema": "paper2deck.evidence.v1",
+  "measured_at": "2026-12-19",
+  "note": "Local reproducible probes with the shipped scripts; not official scores.",
+  "gates": {
+    "fabricated_quote": {
+      "probe": "append a clause not present in the paper to slide 1 evidence.quote (' plus 88.8% gains')",
+      "check": "quotes_verified",
+      "passed": false,
+      "level": "fail",
+      "detail": "verified=7/8 unverified=1 sample=[{\"slide\": 1, \"type\": \"page\", \"page\": 1, \"quote\": \"Drought is a major constraint on wheat yield. plus 88.8% gains\", \"quote_found\": false, \"page_in_range\": true, \"quote_on_page\": false}]"
+    },
+    "wrong_page": {
+      "probe": "keep a real quote but set evidence.page to a different page",
+      "check": "quotes_verified",
+      "passed": false,
+      "level": "fail",
+      "detail": "verified=7/8 unverified=1 sample=[{\"slide\": 2, \"type\": \"section\", \"page\": 2, \"quote\": \"Drought is a major constraint on wheat yield.\", \"quote_found\": true, \"page_in_range\": true, \"quote_on_page\": false}]"
+    },
+    "fabricated_number": {
+      "probe": "append 'Accuracy rose to 97.3% on all benchmarks.' to a bullet",
+      "check": "numbers_traced",
+      "ok": false,
+      "level": "warn",
+      "detail": "numbers=11/12 units=2/3 unanchored=['S2:97.3%']"
+    }
+  },
+  "capabilities": {
+    "template_style_fidelity": {
+      "case": "synthetic paper + template.pptx (7 slides)",
+      "deck_mode": "template",
+      "template_used": true,
+      "base_slides_removed": 1,
+      "theme_fonts": {
+        "majorFont": {
+          "latin": "Calibri",
+          "ea": ""
+        },
+        "minorFont": {
+          "latin": "Calibri",
+          "ea": ""
+        }
+      },
+      "evidence_summary": {
+        "slides": 7,
+        "quotes_total": 9,
+        "quotes_verified": 9,
+        "quotes_unverified": 0,
+        "support_types": {
+          "direct": 5,
+          "supporting": 3,
+          "context": 1
+        },
+        "numbers_checked": 19,
+        "numbers_verified": 19,
+        "units_checked": 6,
+        "units_verified": 6
+      }
+    },
+    "starting_deck_inplace": {
+      "S1": {
+        "mode": "starting_deck",
+        "slides": 10,
+        "starting_deck_used": true,
+        "evidence_summary": {
+          "slides": 10,
+          "quotes_total": 14,
+          "quotes_verified": 14,
+          "quotes_unverified": 0,
+          "support_types": {
+            "direct": 10,
+            "supporting": 2,
+            "context": 2
+          },
+          "numbers_checked": 11,
+          "numbers_verified": 11,
+          "units_checked": 2,
+          "units_verified": 2
+        }
+      },
+      "S2": {
+        "mode": "starting_deck",
+        "slides": 6,
+        "base_slides_removed": 4,
+        "starting_deck_used": true,
+        "evidence_summary": {
+          "slides": 6,
+          "quotes_total": 7,
+          "quotes_verified": 7,
+          "quotes_unverified": 0,
+          "support_types": {
+            "direct": 3,
+            "supporting": 2,
+            "context": 2
+          },
+          "numbers_checked": 9,
+          "numbers_verified": 9,
+          "units_checked": 2,
+          "units_verified": 2
+        }
+      },
+      "S3": {
+        "mode": "starting_deck",
+        "slides": 10,
+        "starting_deck_used": true,
+        "evidence_summary": {
+          "slides": 10,
+          "quotes_total": 14,
+          "quotes_verified": 14,
+          "quotes_unverified": 0,
+          "support_types": {
+            "direct": 10,
+            "supporting": 2,
+            "context": 2
+          },
+          "numbers_checked": 11,
+          "numbers_verified": 11,
+          "units_checked": 2,
+          "units_verified": 2
+        }
+      }
+    },
+    "renderer_chain": {
+      "dsoffice_kit_cli": {
+        "renderer_kind": "dsoffice",
+        "status": "success",
+        "png_count": 10,
+        "pdf_bytes": 549314
+      },
+      "dsoffice_png_only_when_convert_fails": {
+        "renderer_kind": "dsoffice",
+        "status": "success",
+        "png_count": 10,
+        "pdf_bytes": 0
+      },
+      "office_renderer_fallback": {
+        "renderer_kind": "office-renderer",
+        "status": "success",
+        "png_count": 10
+      },
+      "no_renderer_honest_partial": {
+        "status": "partial",
+        "warnings": 1,
+        "preview_pdf": null
+      }
+    },
+    "input_error_handling": {
+      "encrypted_pdf": {
+        "status": "failed",
+        "message": "paper PDF is password-protected/encrypted (cannot read text); decrypt it first (e.g. qpdf --decrypt in.pdf out.pdf or open with the password) and rerun"
+      },
+      "scanned_pdf": {
+        "status": "failed",
+        "message": "no extractable text in paper PDF: it looks scanned or image-only (OCR it first, e.g. ocrmypdf in.pdf out.pdf, then rerun)"
+      },
+      "corrupt_template": {
+        "status": "partial",
+        "fallback_logged": true,
+        "deck_mode": "builtin"
+      }
+    }
+  }
+}
