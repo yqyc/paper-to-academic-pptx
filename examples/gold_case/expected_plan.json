@@ -1,0 +1,168 @@
+{
+  "schema": "paper2deck.plan.v1",
+  "language": "en",
+  "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
+  "subtitle": "A. Researcher, B. Coauthor - Institute of Crop Science (2026)",
+  "audience": "thesis committee",
+  "duration_min": 14,
+  "slide_target": 7,
+  "source_pdf": "paper.pdf",
+  "slides": [
+    {
+      "id": "S1",
+      "role": "title",
+      "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
+      "bullets": [],
+      "visual": null,
+      "notes": "Open (~30 s): state the question, then the one-sentence answer, and point to the primary evidence (figure/table) and conclusion; do not read the title slide aloud — set up the roadmap.",
+      "evidence": [
+        {
+          "type": "page",
+          "page": 1,
+          "quote": "Drought is a major constraint on wheat yield.",
+          "locator": "Abstract"
+        }
+      ],
+      "subtitle": "A. Researcher, B. Coauthor - Institute of Crop Science (2026)"
+    },
+    {
+      "id": "S2",
+      "role": "outline",
+      "title": "Roadmap: question → method → evidence → conclusion",
+      "bullets": [
+        "Background & question: Introduction (p.1)",
+        "Method: Materials and Methods (p.2)",
+        "Evidence: Results (p.2)",
+        "Discussion & conclusion: Conclusion (p.3)"
+      ],
+      "visual": null,
+      "notes": "Give the map first: question → method → evidence → conclusion, with page locations; tell the audience every claim is page-cited and questions can interrupt.",
+      "evidence": [
+        {
+          "type": "section",
+          "page": 1,
+          "quote": "Drought is a major constraint on wheat yield.",
+          "locator": "Abstract"
+        }
+      ]
+    },
+    {
+      "id": "S3",
+      "role": "background",
+      "title": "Here we quantify stomatal responses across drought treatments and ask whether",
+      "bullets": [
+        "Drought is a major constraint on wheat yield",
+        "Previous studies focused on root architecture, but the role of stomatal dynamics remains unclear"
+      ],
+      "visual": null,
+      "notes": "Set up the field's consensus in one line, then land on this paper's gap: why the question matters and what prior work left open. If asked why it matters, cite p.1; then hand off to the method.",
+      "evidence": [
+        {
+          "type": "quote",
+          "page": 1,
+          "quote": "Previous studies focused on root architecture, but the role of stomatal dynamics remains unclear.",
+          "locator": "Introduction"
+        },
+        {
+          "type": "quote",
+          "page": 1,
+          "quote": "Here we quantify stomatal responses across drought treatments and ask whether early closure explains genotype differences in yield stability.",
+          "locator": "Abstract"
+        }
+      ]
+    },
+    {
+      "id": "S4",
+      "role": "method",
+      "title": "Twenty-four wheat genotypes were grown in a randomized design with 12",
+      "bullets": [
+        "Stomatal conductance was measured with a porometer at 0, 24, 48, and 72 hours",
+        "Leaf water potential differed significantly among treatments (Table 1)",
+        "Moderate drought was imposed by withholding water until soil water content reached 45% of field capacity"
+      ],
+      "visual": null,
+      "notes": "Walk data → method → evaluation with only the settings needed to read the results. Name the one key assumption the results depend on; leave formulas/hyper-parameters to backup and hand off to the evidence pages.",
+      "evidence": [
+        {
+          "type": "quote",
+          "page": 2,
+          "quote": "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates.",
+          "locator": "Materials and Methods"
+        }
+      ]
+    },
+    {
+      "id": "S5",
+      "role": "result",
+      "title": "Stomatal conductance declined rapidly in both genotypes (Figure 1)",
+      "bullets": [
+        "By 48 hours, DT-12 maintained 27.4% higher conductance than CN-7 (p < 0.01)"
+      ],
+      "visual": {
+        "type": "image",
+        "image": "figures/figure_1.png",
+        "ref": "Figure 1",
+        "caption": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
+        "page": 2,
+        "takeaway": "Stomatal conductance declined rapidly in both genotypes (Figure 1)."
+      },
+      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.2. If challenged, quote that caption — do not add new claims.",
+      "evidence": [
+        {
+          "type": "figure",
+          "ref": "Figure 1",
+          "page": 2,
+          "quote": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
+          "locator": "Figure 1 caption"
+        },
+        {
+          "type": "quote",
+          "page": 2,
+          "quote": "Stomatal conductance declined rapidly in both genotypes (Figure 1).",
+          "locator": "text citing Figure 1"
+        }
+      ]
+    },
+    {
+      "id": "S6",
+      "role": "discussion",
+      "title": "A limitation is that measurements covered only one soil type; future work",
+      "bullets": [
+        "Early stomatal closure reduced transpiration without a proportional loss of carbon gain, explaining the 31.5%",
+        "Field validation across three sites is required before breeding recommendations"
+      ],
+      "visual": null,
+      "notes": "Separate the authors' claims from speculation: explain what the result means, then name the limitations and the evidence still needed; do not turn correlation into causation.",
+      "evidence": [
+        {
+          "type": "quote",
+          "page": 3,
+          "quote": "A limitation is that measurements covered only one soil type; future work should test sandy soils.",
+          "locator": "Discussion"
+        }
+      ]
+    },
+    {
+      "id": "S7",
+      "role": "conclusion",
+      "title": "These results suggest",
+      "bullets": [
+        "Stomatal regulation within 48 hours is a strong predictor of drought water-use efficiency in wheat",
+        "DT-12 combines higher water-use efficiency with acceptable biomass, making it a candidate donor line"
+      ],
+      "visual": null,
+      "notes": "Close in two sentences — question, answer, one next step. Hold this slide for questions and do not open new points.",
+      "evidence": [
+        {
+          "type": "quote",
+          "page": 1,
+          "quote": "These results suggest that early stomatal regulation is a actionable breeding target.",
+          "locator": "Conclusion"
+        }
+      ]
+    }
+  ],
+  "risks": [],
+  "draft": true,
+  "auto_generated": true
+}
