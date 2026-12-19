@@ -14,7 +14,7 @@
 - `render_preview.py` 先调 DeepSeek Harness 的 `dsoffice`（LibreOffice Kit CLI：`convert --input --output`、`render --input --output-dir` 出页 PNG+manifest，读 `missingFonts`），再回退 `office-renderer` CLI（`--out`/`--outdir`/`--input --out` 契约）、`soffice/libreoffice`，再栅格化 PDF/PNG 与联系表；`convert` 失败但有 PNG 仍出预览；每轮渲染清掉 `preview/` 上一轮旧页 PNG，页数不符写 warning；都没有才如实 `partial`；
 - `result.json` 增加逐页 `sources`（quote/page/ref/locator/support_type/verified）、`visual`、`notes` 与 `rendering` 版本记录（deck sha256/字节/主题字体/renderer 类别/PDF 字节/PNG 数/template_used/starting_deck_used/warnings），并适配 case 的 `output_contract`（含文件名别名与产物族字段别名：`content_map`/`compliance_checks`/`exceptions`/`editable_source`/`export_artifact`/`change_log`/`deliverables`/`render_info` 等）；
 - 增益可验证与效率：`gain_report.py baseline / metrics / compare` 在同输入上生成无 Skill 朴素基线并做同指标公平对照（`BASELINE_REPORT.md`、`evidence/gain_summary.json`），指标含证据覆盖/引文/数字核验/要点长度/备注覆盖/`human_fix_pages`（人工修改页数）/`e2e_elapsed_s`/模板保留/预览/渲染记录；
-- 可复现证据与复用资源：`INNOVATION.md`（创新点→实现→实测证据→边界）、`evidence/ablation.json`（负向注入消融与降级探针）、`RUBRIC_MAP.md`（评分表逐项落点/证据/复核命令）、`VERIFICATION.md`（正向/负向/异常矩阵）、`DEFECT_LOG.md`（缺陷台账）、`examples/gold_case/`（合成论文+模板最小金标准：输入 PDF/模板/期望计划/期望证据映射/参考 result + 一键复现 README）、MIT `LICENSE`。
+- 可复现证据与复用资源：`INNOVATION.md`（创新点→实现→实测证据→边界）、`evidence/ablation.json`（负向注入消融与降级探针）、`RUBRIC_MAP.md`（评分表逐项落点/证据/复核命令）、`VERIFICATION.md`（正向/负向/异常矩阵）、`DEFECT_LOG.md`（缺陷台账）、`examples/gold_case/`（合成论文文本 + 本机生成模板的最小金标准：`paper.txt`/`case.json`/`make_template.py` + 期望计划/期望证据映射/参考 result + 一键复现 README）、MIT `LICENSE.md`。
 
 **最小调用**：
 ```bash
