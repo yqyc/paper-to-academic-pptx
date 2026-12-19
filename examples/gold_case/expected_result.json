@@ -3,7 +3,7 @@
   "case_id": "qa-case-002",
   "status": "success",
   "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
-  "summary": "Generated a 7-slide editable academic deck from paper.pdf, with a page-level evidence map and speaker notes plus rendered PDF/PNG previews.",
+  "summary": "Generated a 7-slide editable academic deck from paper.txt, with a page-level evidence map and speaker notes plus rendered PDF/PNG previews.",
   "slide_count": 7,
   "constraints": {
     "audience": "thesis committee",
@@ -22,7 +22,7 @@
   "evidence_map_md": "/app/output/evidence_map.md",
   "preview": {
     "pdf": "/app/output/preview/deck_preview.pdf",
-    "pdf_bytes": 544919,
+    "pdf_bytes": 544918,
     "images": [
       "/app/output/preview/slide-01.png",
       "/app/output/preview/slide-02.png",
@@ -56,7 +56,7 @@
     },
     {
       "slide": 5,
-      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.2. If challenged, quote that caption — do not add new claims."
+      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.1. If challenged, quote that caption — do not add new claims."
     },
     {
       "slide": 6,
@@ -99,9 +99,9 @@
       "role": "outline",
       "bullets": [
         "Background & question: Introduction (p.1)",
-        "Method: Materials and Methods (p.2)",
-        "Evidence: Results (p.2)",
-        "Discussion & conclusion: Conclusion (p.3)"
+        "Method: Materials and Methods (p.1)",
+        "Evidence: Results (p.1)",
+        "Discussion & conclusion: Conclusion (p.1)"
       ],
       "notes": "Give the map first: question → method → evidence → conclusion, with page locations; tell the audience every claim is page-cited and questions can interrupt.",
       "visual": null,
@@ -175,7 +175,7 @@
         {
           "type": "quote",
           "ref": null,
-          "page": 2,
+          "page": 1,
           "locator": "Materials and Methods",
           "quote": "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates.",
           "support_type": "direct",
@@ -194,19 +194,14 @@
       "bullets": [
         "By 48 hours, DT-12 maintained 27.4% higher conductance than CN-7 (p < 0.01)"
       ],
-      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.2. If challenged, quote that caption — do not add new claims.",
-      "visual": {
-        "type": "image",
-        "ref": "Figure 1",
-        "page": 2,
-        "image": "figures/figure_1.png"
-      },
-      "visual_ref": "Figure 1",
+      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.1. If challenged, quote that caption — do not add new claims.",
+      "visual": null,
+      "visual_ref": null,
       "sources": [
         {
           "type": "figure",
           "ref": "Figure 1",
-          "page": 2,
+          "page": 1,
           "locator": "Figure 1 caption",
           "quote": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
           "support_type": "direct",
@@ -215,7 +210,7 @@
         {
           "type": "quote",
           "ref": null,
-          "page": 2,
+          "page": 1,
           "locator": "text citing Figure 1",
           "quote": "Stomatal conductance declined rapidly in both genotypes (Figure 1).",
           "support_type": "direct",
@@ -243,7 +238,7 @@
         {
           "type": "quote",
           "ref": null,
-          "page": 3,
+          "page": 1,
           "locator": "Discussion",
           "quote": "A limitation is that measurements covered only one soil type; future work should test sandy soils.",
           "support_type": "direct",
@@ -272,7 +267,7 @@
           "ref": null,
           "page": 1,
           "locator": "Conclusion",
-          "quote": "These results suggest that early stomatal regulation is a actionable breeding target.",
+          "quote": "These results suggest that early stomatal regulation is an actionable breeding target.",
           "support_type": "supporting",
           "verified": true
         }
@@ -284,11 +279,11 @@
   ],
   "sources": {
     "paper": {
-      "file": "paper.pdf",
-      "sha256": "5fea18586801da67f7cb45b23c545f7a5192110934db36a97a2bf6cc6a410003",
-      "pages": 3,
+      "file": "paper.txt",
+      "sha256": "268a89d3b80cfc8da8750ddd813cdae9af5456e2ea18ff69dfd5318af924916f",
+      "pages": 1,
       "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
-      "toolchain": "fitz"
+      "toolchain": "text"
     },
     "template": "template.pptx",
     "starting_deck": null
@@ -297,16 +292,16 @@
     "deck_mode": "template",
     "plan_draft": true,
     "slides_rendered": 7,
-    "images_used": 1,
-    "extractor": "fitz",
+    "images_used": 0,
+    "extractor": "text",
     "renderer": "dsoffice",
     "renderer_kind": "dsoffice",
     "build_count": 1,
     "pages_edited_from_draft": 0
   },
   "rendering": {
-    "deck_sha256": "685c2f947e838ffeb8c8beb94691ee743dab0321c025c058522f48c2b9d3e71f",
-    "deck_bytes": 50629,
+    "deck_sha256": "166a68655027f9c2027866087d22e15ec98266f87e933eac8a0cbca865bd40a4",
+    "deck_bytes": 46072,
     "slide_size_in": [
       10.0,
       7.5
@@ -324,7 +319,7 @@
     "renderer": "dsoffice",
     "renderer_kind": "dsoffice",
     "pdf": "/app/output/preview/deck_preview.pdf",
-    "pdf_bytes": 544919,
+    "pdf_bytes": 544918,
     "png_count": 7,
     "contact_sheet": "/app/output/preview/contact_sheet.png",
     "template_used": "/input/template.pptx",
@@ -341,8 +336,8 @@
       "supporting": 3,
       "context": 1
     },
-    "numbers_checked": 19,
-    "numbers_verified": 19,
+    "numbers_checked": 17,
+    "numbers_verified": 17,
     "units_checked": 6,
     "units_verified": 6
   },
@@ -357,7 +352,7 @@
         "name": "deck_exists",
         "ok": true,
         "level": "fail",
-        "detail": "/app/output/deck.pptx (50629 bytes)"
+        "detail": "/app/output/deck.pptx (46072 bytes)"
       },
       {
         "name": "deck_opens",
@@ -411,7 +406,7 @@
         "name": "numbers_traced",
         "ok": true,
         "level": "warn",
-        "detail": "numbers=19/19 units=6/6 unanchored=none"
+        "detail": "numbers=17/17 units=6/6 unanchored=none"
       },
       {
         "name": "visuals_resolve",
@@ -447,7 +442,7 @@
   },
   "uncertainty": [
     "Figure/table visuals are rendered page-region crops from the source PDF; verify each crop visually before reuse.",
-    "Text was extracted with fitz; scanned/vector-only pages may lose glyphs or formulas."
+    "Text was extracted with text; scanned/vector-only pages may lose glyphs or formulas."
   ],
   "limitations": [
     "slides_plan.json is still the auto-draft; refine titles/bullets/notes and set draft=false for best quality.",
@@ -456,19 +451,19 @@
   "changes": [
     {
       "version": "v1.5",
-      "time": "2026-12-19T15:25:30+08:00",
+      "time": "2026-12-19T15:41:15+08:00",
       "step": "plan",
       "note": "plan refined from auto-draft: 0/7 pages edited (titles 0, bullets 0, notes 0)"
     },
     {
       "version": "v1.5",
-      "time": "2026-12-19T15:25:30+08:00",
+      "time": "2026-12-19T15:41:15+08:00",
       "step": "build",
-      "note": "deck built: 7 slides, mode=template, images=1, build #1"
+      "note": "deck built: 7 slides, mode=template, images=0, build #1"
     },
     {
       "version": "v1.5",
-      "time": "2026-12-19T15:25:30+08:00",
+      "time": "2026-12-19T15:41:15+08:00",
       "step": "render",
       "note": "renderer=dsoffice (dsoffice), png=7, warnings=0"
     }
@@ -488,23 +483,23 @@
   "files": [
     {
       "path": "deck.pptx",
-      "bytes": 50629,
-      "sha256": "685c2f947e838ffeb8c8beb94691ee743dab0321c025c058522f48c2b9d3e71f"
+      "bytes": 46072,
+      "sha256": "166a68655027f9c2027866087d22e15ec98266f87e933eac8a0cbca865bd40a4"
     },
     {
       "path": "evidence_map.json",
-      "bytes": 7842,
-      "sha256": "f19f140f61a6857cc45e2ac5d2b3e73254f92fc536f7099e8f4c3a612544d036"
+      "bytes": 7722,
+      "sha256": "1c7771e05f132e7c52e47507ae02a150272b64a636d4efa349ad6c6095d8d501"
     },
     {
       "path": "evidence_map.md",
-      "bytes": 2016,
-      "sha256": "052c67fb8d50585cf30ff02760c72c57ecf624aa9d65a9a6c79d8e424c78521e"
+      "bytes": 1984,
+      "sha256": "503ad26babd7e2b0f71ff6ed396e40d601521caf3dcadca835c1da3646b1cb73"
     },
     {
       "path": "slides_plan.json",
-      "bytes": 7129,
-      "sha256": "d629f58af24a3868c9b3d395e0c2356c38d48556a0918c62ad7b72a8d4b912f7"
+      "bytes": 6749,
+      "sha256": "c27f3e9b30a1853c80ab6f2b7558167f53ba4b999a174fdfdfd05cd3ab6f4e71"
     },
     {
       "path": "preview/contact_sheet.png",
@@ -513,8 +508,8 @@
     },
     {
       "path": "preview/deck_preview.pdf",
-      "bytes": 544919,
-      "sha256": "b57df4fefbe847e4e4de9780598a70feab2a067e87fdc81d919f5a34a0f1e73f"
+      "bytes": 544918,
+      "sha256": "a1594b2cbf5146c758e333cf1bb39344f84af2c57e520fe9e200b6dfa11d11f7"
     },
     {
       "path": "preview/slide-01.png",
@@ -553,9 +548,9 @@
     }
   ],
   "timestamps": {
-    "built_at": "2026-12-19T15:25:30+08:00",
-    "started_at": "2026-12-19T15:25:24+08:00",
-    "elapsed_s": 7.26,
-    "finished_at": "2026-12-19T15:25:30+08:00"
+    "built_at": "2026-12-19T15:41:15+08:00",
+    "started_at": "2026-12-19T15:41:09+08:00",
+    "elapsed_s": 7.39,
+    "finished_at": "2026-12-19T15:41:15+08:00"
   }
 }
