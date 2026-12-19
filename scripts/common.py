@@ -9,6 +9,10 @@ import subprocess
 import sys
 
 
+class PaperInputError(Exception):
+    """Expected, user-actionable input problem (encrypted/scanned/empty paper)."""
+
+
 def now_iso():
     return datetime.datetime.now().astimezone().isoformat(timespec="seconds")
 
