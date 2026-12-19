@@ -6,7 +6,7 @@
 
 | 子项 | 落点（文件/字段） | 包内证据 | 复核命令 / 边界 |
 |---|---|---|---|
-| 任务完成度 15 | `SKILL.md` 六步流程；`run_skill.py --prepare` + 精修 `slides_plan.json`；`draft_plan.py` 默认产出标题/路线/背景/方法/证据/讨论/结论页；`build_result.slides/notes/speaker_notes` | `examples/gold_case`（模板 7 页，11/19 数字全核验）；`VERIFICATION.md` 7 例；草稿 `draft_plan` 起手即具主张式标题/要点/逐页证据/讲稿 | `python3 scripts/run_skill.py --input examples/gold_case --work /tmp/w --out /tmp/o --prepare`；评测预算内可只做轻量精修（改标题/备注），`plan_edits` 记录改动页数 |
+| 任务完成度 15 | `SKILL.md` 六步流程；`run_skill.py --prepare` + 精修 `slides_plan.json`；`draft_plan.py` 默认产出标题/路线/背景/方法/证据/讨论/结论页；`build_result.slides/notes/speaker_notes` | `examples/gold_case`（文本论文 + 本机生成模板，7 页，17/17 数字全核验）；`VERIFICATION.md` 7 例；草稿 `draft_plan` 起手即具主张式标题/要点/逐页证据/讲稿 | `python3 scripts/run_skill.py --input examples/gold_case --work /tmp/w --out /tmp/o --prepare`；评测预算内可只做轻量精修（改标题/备注），`plan_edits` 记录改动页数 |
 | 结果正确性 15 | `build_deck.py` 严格引文/页码匹配；`audit_numbers` 数字+单位审计；`evidence_map.json` 的 `support_type`（direct/supporting/context）；`selfcheck.py` fail 级 `quotes_verified`/`visuals_resolve` | 引文 14/14、10/10、9/9、6/6、14/14、7/7、14/14；数字 11/11、19/19、19/19、5/5、11/11、9/9、11/11；负例伪造引文/错页 `FAIL`、编造数字 `unanchored=['S2:97.3%']` | `python3 scripts/selfcheck.py --out OUT --work WORK`；`evidence/ablation.json.gates` |
 | 结果完整性 5 | 输出：`deck.pptx`、`evidence_map.json/.md`、`slides_plan.json`、`preview/`（PDF+PNG+联系表）、`result.json`（逐页 `sources`/`notes`/`visual`/`rendering`/`checks`/`limitations`） | 有渲染器时 `status=success`、`png_count=页数`；无渲染器如实 `partial` + warning；`result.files` 清单含 sha256/字节 | 打开 `OUT/result.json`、`OUT/evidence_map.md`；`preview/` 页数=页数 |
 | 结果可核验性 5 | 每页 `sources[{type,ref,page,locator,quote,support_type,verified}]`；`rendering{deck_sha256,deck_bytes,slide_size_in,theme_fonts,renderer_kind,pdf_bytes,png_count,template_used,starting_deck_used,warnings}`；`changes[]`、`plan_edits`、`timestamps`、`work/build_history.json`、`work/run_ledger.jsonl`、`evidence/ablation.json` | 参考输出见 `examples/gold_case/expected_result.json`；版本/改动/渲染尝试逐项落盘 | `python3 scripts/gain_report.py metrics --out OUT --work WORK` |
@@ -39,9 +39,9 @@
 
 | 子项 | 落点 | 包内证据 | 复核 / 边界 |
 |---|---|---|---|
-| 文档完整性 3 | `README.md`、`DESIGN.md`、`SKILL.md`、`SUBMISSION.md`、`INNOVATION.md`、`VERIFICATION.md`、`DEFECT_LOG.md`、`BASELINE_REPORT.md`、`templates/`、`examples/`、`LICENSE` | 22+ 文件全部自包含；SKILL 引用文件存在（preflight P2 校验） | 中文为主、英文术语保留 |
-| 资源可复用性 4 | 页级大纲模板 `templates/slide_plan.md`、结果 schema `templates/result_schema.md`、最小金标准案例 `examples/gold_case/`（含输入 PDF/模板/计划/证据映射/参考 result）、可复用脚本与度量工具 | 预检 PASS；`examples/gold_case` 7 页模板案例可一键复跑 | 示例论文为合成数据（无版权），可替换为任意输入 |
-| 分享推广价值 3 | 公开仓库 `yqyc/paper-to-academic-pptx`（`GITHUB_URL.txt` 在提交包根目录）；MIT `LICENSE`；可复现基线报告与缺陷台账 | https://github.com/yqyc/paper-to-academic-pptx | 评审未登录可读；仓库内容与提交包同步 |
+| 文档完整性 3 | `README.md`、`DESIGN.md`、`SKILL.md`、`SUBMISSION.md`、`INNOVATION.md`、`VERIFICATION.md`、`DEFECT_LOG.md`、`BASELINE_REPORT.md`、`templates/`、`examples/`、`LICENSE.md` | 22+ 文件全部自包含；SKILL 引用文件存在（preflight P2 校验） | 中文为主、英文术语保留 |
+| 资源可复用性 4 | 页级大纲模板 `templates/slide_plan.md`、结果 schema `templates/result_schema.md`、最小金标准案例 `examples/gold_case/`（文本输入 `paper.txt` + 模板生成脚本 `make_template.py` + 期望计划/证据映射/参考 result）、可复用脚本与度量工具 | 预检 PASS；`examples/gold_case` 7 页模板案例可一键复跑 | 示例论文为合成数据（无版权），可替换为任意输入 |
+| 分享推广价值 3 | 公开仓库 `yqyc/paper-to-academic-pptx`（`GITHUB_URL.txt` 在提交包根目录）；MIT `LICENSE.md`；可复现基线报告与缺陷台账 | https://github.com/yqyc/paper-to-academic-pptx | 评审未登录可读；仓库内容与提交包同步 |
 
 ## GitHub（5）
 
