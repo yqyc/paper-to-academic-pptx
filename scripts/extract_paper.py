@@ -12,8 +12,8 @@ import re
 import sys
 
 sys.path.insert(0, os.path.dirname(os.path.abspath(__file__)))
-from common import (ensure_dir, norm_text, now_iso, read_json, run_cmd, sha256_file,
-                    strip_ws, write_json, find_files)
+from common import (PaperInputError, ensure_dir, norm_text, now_iso, read_json, run_cmd,
+                    sha256_file, strip_ws, write_json, find_files)
 
 try:
     import pymupdf as fitz  # type: ignore
@@ -50,6 +50,13 @@ def _clean_line(s):
 
 def _read_fitz(pdf, work_dir):
     doc = fitz.open(pdf)
+    if getattr(doc, "needs_pass", False) or getattr(doc, "is_encrypted", False) and getattr(doc, "needs_pass", False):
+        try:
+            doc.close()
+        except Exception:
+            pass
+        raise PaperInputError("paper PDF is password-protected/encrypted (cannot read text); "
+                              "decrypt it first (e.g. qpdf --decrypt in.pdf out.pdf or open with the password) and rerun")
     pages, lines, drawings_by_page, rules_by_page = [], [], {}, {}
     title_meta = (doc.metadata or {}).get("title") or ""
     for i, page in enumerate(doc):
@@ -512,6 +519,8 @@ def _extract_text_source(path, work_dir):
     """Paper given as .txt/.md: sections from markdown/numbered headings, captions by regex."""
     with open(path, "r", encoding="utf-8", errors="replace") as fh:
         raw = fh.read()
+    if len(strip_ws(raw)) < 40:
+        raise PaperInputError("paper text file is empty or too short to extract sections/quotes: %s" % os.path.basename(path))
     lines_text = [ln.rstrip() for ln in raw.splitlines()]
     title = os.path.splitext(os.path.basename(path))[0]
     for ln in lines_text[:10]:
@@ -634,6 +643,15 @@ def extract(pdf_path, work_dir):
     lines_by_page = {}
     for ln in lines:
         lines_by_page.setdefault(ln["page"], []).append(ln)
+    full_text_probe = "\n".join(p["text"] for p in pages)
+    if len(strip_ws(full_text_probe)) < 60:
+        try:
+            if doc is not None:
+                doc.close()
+        except Exception:
+            pass
+        raise PaperInputError("no extractable text in paper PDF: it looks scanned or image-only "
+                              "(OCR it first, e.g. ocrmypdf in.pdf out.pdf, then rerun)")
     if fitz is not None and doc is not None:
         for c in captions:
             rects = dr_by_page.get(c["page"], [])
