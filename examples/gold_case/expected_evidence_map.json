@@ -1,11 +1,11 @@
 {
   "schema": "paper2deck.evidence.v1",
-  "generated_at": "2026-12-19T15:25:24+08:00",
+  "generated_at": "2026-12-19T15:41:09+08:00",
   "case_id": "qa-case-002",
   "paper": {
-    "file": "paper.pdf",
-    "sha256": "5fea18586801da67f7cb45b23c545f7a5192110934db36a97a2bf6cc6a410003",
-    "pages": 3,
+    "file": "paper.txt",
+    "sha256": "268a89d3b80cfc8da8750ddd813cdae9af5456e2ea18ff69dfd5318af924916f",
+    "pages": 1,
     "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought"
   },
   "slides": [
@@ -45,8 +45,8 @@
       "role": "outline",
       "claim": "Roadmap: question → method → evidence → conclusion",
       "numbers": {
-        "checked": 3,
-        "verified": 3,
+        "checked": 1,
+        "verified": 1,
         "unanchored": [],
         "units_checked": 0,
         "units_verified": 0,
@@ -127,7 +127,7 @@
           "type": "quote",
           "ref": null,
           "locator": "Materials and Methods",
-          "page": 2,
+          "page": 1,
           "quote": "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates.",
           "quote_found": true,
           "page_in_range": true,
@@ -150,18 +150,13 @@
         "units_verified": 2,
         "units_unanchored": []
       },
-      "visual": {
-        "type": "image",
-        "ref": "Figure 1",
-        "page": 2,
-        "image": "figures/figure_1.png"
-      },
+      "visual": null,
       "sources": [
         {
           "type": "figure",
           "ref": "Figure 1",
           "locator": "Figure 1 caption",
-          "page": 2,
+          "page": 1,
           "quote": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
           "quote_found": true,
           "page_in_range": true,
@@ -172,7 +167,7 @@
           "type": "quote",
           "ref": null,
           "locator": "text citing Figure 1",
-          "page": 2,
+          "page": 1,
           "quote": "Stomatal conductance declined rapidly in both genotypes (Figure 1).",
           "quote_found": true,
           "page_in_range": true,
@@ -201,7 +196,7 @@
           "type": "quote",
           "ref": null,
           "locator": "Discussion",
-          "page": 3,
+          "page": 1,
           "quote": "A limitation is that measurements covered only one soil type; future work should test sandy soils.",
           "quote_found": true,
           "page_in_range": true,
@@ -231,7 +226,7 @@
           "ref": null,
           "locator": "Conclusion",
           "page": 1,
-          "quote": "These results suggest that early stomatal regulation is a actionable breeding target.",
+          "quote": "These results suggest that early stomatal regulation is an actionable breeding target.",
           "quote_found": true,
           "page_in_range": true,
           "quote_on_page": true,
@@ -250,8 +245,8 @@
       "supporting": 3,
       "context": 1
     },
-    "numbers_checked": 19,
-    "numbers_verified": 19,
+    "numbers_checked": 17,
+    "numbers_verified": 17,
     "units_checked": 6,
     "units_verified": 6
   },
