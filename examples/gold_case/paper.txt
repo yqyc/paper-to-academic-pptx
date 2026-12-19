@@ -1,0 +1,22 @@
+Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought
+A. Researcher, B. Coauthor - Institute of Crop Science (2026)
+
+Abstract
+Drought is a major constraint on wheat yield. We tested whether rapid stomatal closure improves water-use efficiency in 24 wheat genotypes over two growing seasons. The drought-tolerant line DT-12 showed 31.5% higher water-use efficiency than the control line CN-7 under moderate drought (p < 0.001), while biomass decreased by 18.2%. Stomatal conductance fell from 0.42 to 0.19 mol m-2 s-1 within 48 hours of drought onset. These results suggest that early stomatal regulation is an actionable breeding target.
+
+1. Introduction
+Water scarcity limits wheat production worldwide. Previous studies focused on root architecture, but the role of stomatal dynamics remains unclear. Here we quantify stomatal responses across drought treatments and ask whether early closure explains genotype differences in yield stability.
+
+2. Materials and Methods
+Twenty-four wheat genotypes were grown in a randomized design with 12 replicates. Moderate drought was imposed by withholding water until soil water content reached 45% of field capacity. Stomatal conductance was measured with a porometer at 0, 24, 48, and 72 hours. Water-use efficiency was calculated as cumulative biomass divided by water transpired.
+
+3. Results
+Stomatal conductance declined rapidly in both genotypes (Figure 1). By 48 hours, DT-12 maintained 27.4% higher conductance than CN-7 (p < 0.01). Leaf water potential differed significantly among treatments (Table 1).
+Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.
+Table 1. Leaf water potential and yield components under control and drought treatments. Treatment: Control -0.82 MPa, 4.65 g/plant; Drought -1.46 MPa, 3.28 g/plant.
+
+4. Discussion
+Early stomatal closure reduced transpiration without a proportional loss of carbon gain, explaining the 31.5% water-use efficiency advantage of DT-12. A limitation is that measurements covered only one soil type; future work should test sandy soils. Field validation across three sites is required before breeding recommendations.
+
+5. Conclusion
+Stomatal regulation within 48 hours is a strong predictor of drought water-use efficiency in wheat. DT-12 combines higher water-use efficiency with acceptable biomass, making it a candidate donor line.
