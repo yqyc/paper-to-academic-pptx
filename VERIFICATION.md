@@ -20,7 +20,7 @@
 | S2 起始 deck（10→6 页） | 6 页 | 6 / `starting_deck`（裁 4 页） | 0 | **7/7** | 9/9 | 2/2 | `dsoffice` / `success` | `plan_refined` |
 | S3 起始 deck（10→10 页，换图） | 10 页 | 10 / `starting_deck` | 4 | **14/14** | 11/11 | 2/2 | `dsoffice` / `success` | `plan_refined` |
 | 精修示例（C 改 2/7 页，`draft=false`） | 7 页 | 7 / `template` | 1 | 9/9 | 19/19 | 6/6 | `dsoffice` / `success` | **0 WARN**（`plan_refined` 清零） |
-| 金标准示例（`examples/gold_case`） | 7 页 | 7 / `template` | 1 | **9/9** | 19/19 | 6/6 | `dsoffice` / `success` | `plan_refined` |
+| 金标准示例（`examples/gold_case`，文本论文 + `make_template.py` 生成模板） | 7 页 | 7 / `template` | 1 | **9/9** | 17/17 | 6/6 | `dsoffice` / `success` | `plan_refined` |
 
 - `dsoffice` 结果：`renderer_kind=dsoffice`、`status=success`、`preview/deck_preview.pdf`（约 543–549 KB）+ `slide-01..N.png`（N=页数）+ `contact_sheet.png`；`result.rendering` 记录 `deck_sha256/deck_bytes/slide_size_in/theme_fonts/renderer_kind/pdf_bytes/png_count/template_used/starting_deck_used/warnings`。
 - 模拟 `dsoffice` 的 `convert` 失败（`FAKE_NO_CONVERT=1`）→ **PNG-only 回退**：`pdf_bytes=0`、PNG 10、`status=success`。
@@ -61,8 +61,10 @@ python3 scripts/gain_report.py metrics --out /tmp/baseline --work /tmp/baseline 
 python3 scripts/gain_report.py compare /tmp/gain_base.json /tmp/gain_skill.json -o /tmp/gain.json --md /tmp/gain.md
 
 # 金标准案例一键跑
-python3 scripts/run_skill.py --input examples/gold_case --work /tmp/gold_work --out /tmp/gold_out --prepare
-python3 scripts/run_skill.py --input examples/gold_case --work /tmp/gold_work --out /tmp/gold_out
+mkdir -p /tmp/gold_in && python3 examples/gold_case/make_template.py --out /tmp/gold_in/template.pptx
+cp examples/gold_case/paper.txt examples/gold_case/case.json /tmp/gold_in/
+python3 scripts/run_skill.py --input /tmp/gold_in --work /tmp/gold_work --out /tmp/gold_out --prepare
+python3 scripts/run_skill.py --input /tmp/gold_in --work /tmp/gold_work --out /tmp/gold_out
 ```
 
 > 以上为本机自测结果，不是平台官方分数；官方评测由 Harbor 侧独立评分。提交材料不含令牌/密钥或预制平台答案。
