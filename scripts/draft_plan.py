@@ -148,21 +148,35 @@ def shorten(s, n, ell=True):
     if len(s) <= n:
         return s
     cut = s[:n]
-    m = re.search(r"[,;:，；：]\s*[^,;:，；：]*$", cut)
-    if m and m.start() > n * 0.55:
-        cut = cut[:m.start()]
-    else:
-        last = None
-        for cm in re.finditer(r"\s(?:and|or|but|while|whereas|which|that|although|because)\s", cut):
-            last = cm
-        if last is not None and last.start() > n * 0.55:
-            cut = cut[:last.start()]
-        else:
-            cut = cut[:cut.rfind(" ") if " " in cut[-20:] else n]
-    cut = cut.rstrip(" ,;:，；：")
     if ell:
+        m = re.search(r"[,;:，；：]\s*[^,;:，；：]*$", cut)
+        if m and m.start() > n * 0.55:
+            cut = cut[:m.start()]
+        else:
+            last = None
+            for cm in re.finditer(r"\s(?:and|or|but|while|whereas|which|that|although|because)\s", cut):
+                last = cm
+            if last is not None and last.start() > n * 0.55:
+                cut = cut[:last.start()]
+            else:
+                cut = cut[:cut.rfind(" ") if " " in cut[-20:] else n]
+        cut = cut.rstrip(" ,;:，；：")
         return cut + "…"
-    # clause-style headline: drop dangling function words left by the cut
+    # clause-style headline / bullet: cut at a natural clause boundary, keep complete phrases
+    min_p = max(16, int(n * 0.22))
+    cands = []
+    for m in re.finditer(
+            r"[,;:，；：]\s*(?=(?:and|but|or|which|that|while|whereas|although|because|however|so|then|"
+            r"thus|therefore|we|it|this|these|they|the|a|an|its|their|our)\b)", cut, re.I):
+        cands.append(m.start())
+    for m in re.finditer(r"\s(?=(?:which|that|while|whereas|although|because|when|where|who)\b)", cut, re.I):
+        cands.append(m.start())
+    cands = [c for c in cands if c >= min_p]
+    if cands:
+        cut = cut[:max(cands)]
+    elif " " in cut[-24:]:
+        cut = cut[:cut.rfind(" ")]
+    cut = cut.rstrip(" ,;:，；：")
     prev = None
     while cut != prev:
         prev = cut
@@ -273,26 +287,26 @@ def stage_notes(s, idx, total, zh):
                 if zh else
                 "Give the map first: question → method → evidence → conclusion, with page locations; tell the audience every claim is page-cited and questions can interrupt.")
     if role == "background":
-        return (("先交代领域共识，再落到本文切口：%s。若被问“为什么重要”，回指第 %s 页原文；讲完过渡到下一页的方法。" % (title, page))
+        return (("先交代领域共识，再落到本文切口（为什么这个问题重要、前人留下了什么空档）。若被问“为什么重要”，回指第 %s 页原文；讲完过渡到下一页的方法。" % page)
                 if zh else
-                ("Set up the field, then land on this paper's angle: %s. If asked why it matters, cite p.%s; then transition to the method." % (title, page)))
+                ("Set up the field's consensus in one line, then land on this paper's gap: why the question matters and what prior work left open. If asked why it matters, cite p.%s; then hand off to the method." % page))
     if role == "method":
-        return (("按“数据→方法→评价”的顺序讲，只保留读懂结果所必需的设定：%s。公式与超参留附录，结尾明确交接给证据页。" % title)
+        return (("按“数据→方法→评价”的顺序讲，只保留读懂结果所必需的设定。点出一个结果所依赖的关键假设，公式与超参留附录，结尾明确交接给证据页。")
                 if zh else
-                ("Walk data → method → evaluation, keeping only settings needed to read the results: %s. Leave formulas/hyper-parameters to backup and hand off to the evidence pages." % title))
+                ("Walk data → method → evaluation with only the settings needed to read the results. Name the one key assumption the results depend on; leave formulas/hyper-parameters to backup and hand off to the evidence pages."))
     if role == "result":
         where = (("%s, p.%s" % (ref, page)) if ref else ("p.%s" % page))
-        return (("本页只讲一个结论：%s。先指图中的坐标轴/图例或表头，再给关键对比或数字；证据见 %s。若被追问，回引该页原图注，不要扩展成新结论。" % (title, where))
+        return (("本页只讲一个结论。先指图中的坐标轴/图例或表头，再给关键对比或数字；证据见 %s。若被追问，回引该页原图注，不要扩展成新结论。" % where)
                 if zh else
-                ("One claim only: %s. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on %s. If challenged, quote that caption — do not add new claims." % (title, where)))
+                ("One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on %s. If challenged, quote that caption — do not add new claims." % where))
     if role == "discussion":
-        return (("区分作者结论与推测：%s。先讲含义，再主动说局限与后续所需证据，避免把相关性说成因果。" % title)
+        return (("区分作者结论与推测：先讲结果含义，再主动说局限与后续所需证据，避免把相关性说成因果。")
                 if zh else
-                ("Separate claims from speculation: %s. Explain the meaning, then name the limitations and the evidence still needed; do not turn correlation into causation." % title))
+                ("Separate the authors' claims from speculation: explain what the result means, then name the limitations and the evidence still needed; do not turn correlation into causation."))
     if role == "conclusion":
-        return (("用两句话收束：问题与答案，再加一句下一步：%s。停在本页回答问题，不要再开新点。" % title)
+        return (("用两句话收束：问题与答案，再加一句下一步。停在本页回答问题，不要再开新点。")
                 if zh else
-                ("Close in two sentences — question, answer, one next step: %s. Hold this slide for questions and do not open new points." % title))
+                ("Close in two sentences — question, answer, one next step. Hold this slide for questions and do not open new points."))
     return (("围绕本页主张展开：%s（证据 p.%s）。" % (title, page)) if zh else
             ("Support this page's claim: %s (evidence p.%s)." % (title, page)))
 
