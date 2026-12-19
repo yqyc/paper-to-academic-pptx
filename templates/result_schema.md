@@ -18,8 +18,15 @@ Top-level keys:
   visual_ref, sources[{type,ref,page,locator,quote,support_type,verified}], evidence_refs.
 - `rendering` — version record for the delivered deck: `deck_sha256`, `deck_bytes`,
   `slide_size_in`, `theme_fonts` (major/minor latin+ea), `renderer`, `renderer_kind`
-  (office-renderer/libreoffice/null), `pdf`, `pdf_bytes`, `png_count`, `contact_sheet`,
-  `template_used`, `starting_deck_used`, `warnings[]`.
+  (dsoffice/office-renderer/libreoffice/null), `pdf`, `pdf_bytes`, `png_count`, `contact_sheet`,
+  `template_used`, `starting_deck_used`, `attempts[]`, `warnings[]` (dsoffice = DeepSeek
+  Harness LibreOffice Kit CLI: `convert --input --output` + `render --input --output-dir`
+  PNG tiles + manifest; missingFonts surfaced in warnings when reported).
+- Gain metrics (optional): `scripts/gain_report.py metrics --out /app/output --work /app/work
+  -o /app/output/gain.json` writes measured evidence coverage, quote/numbers verification
+  rates, bullet length, notes coverage, template/starting-deck preservation and preview
+  status; `gain_report.py compare` puts a naive no-Skill baseline and this Skill side by side
+  on identical inputs and metrics (see `BASELINE_REPORT.md`).
 - `sources` — paper (file, sha256, pages, toolchain), template, starting_deck.
 - `method` — extractor, deck_mode (template/starting_deck/builtin), renderer_kind, plan_draft flag, counts.
 - `evidence_summary` — totals: slides, quotes_total, quotes_verified, quotes_unverified,
