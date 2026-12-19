@@ -54,8 +54,8 @@ python3 scripts/gain_report.py metrics --out /app/output --work /app/work -o /ap
 | `INNOVATION.md` / `evidence/ablation.json` | 创新点→实现→实测证据；负向注入消融（伪造引文/错页/编造数字）与降级/异常探针结果 |
 | `RUBRIC_MAP.md` | 评分表各子项 → 包内落点 → 证据 → 复核命令与边界 |
 | `VERIFICATION.md` / `DEFECT_LOG.md` | 本地验证矩阵（正向/负向/异常/渲染路径）与缺陷台账（发现→修复→复测） |
-| `examples/gold_case/` | 最小可复现金标准：3 页合成论文 + `template.pptx`（7 页模板案例）+ 期望计划/证据映射/参考 result；`README.md` 有一键复现命令 |
-| `examples/`（其余） | 最小调用示例（标明为示例，非正式案例结果）；`LICENSE` 为 MIT |
+| `examples/gold_case/` | 最小可复现金标准（纯文本）：3 页合成论文文本 `paper.txt` + `case.json` + `make_template.py`（本机生成 `template.pptx`，7 页模板案例）+ 期望计划/证据映射/参考 result；`README.md` 有一键复现命令 |
+| `examples/`（其余） | 最小调用示例（标明为示例，非正式案例结果）；`LICENSE.md` 为 MIT |
 
 ## 异常与限制（都会写进 result.json）
 - 加密 PDF（需密码）：`status=failed`，`limitations` 提示先解密（`qpdf --decrypt` 或带密码打开另存）；不抛 traceback。
@@ -76,4 +76,4 @@ python3 scripts/gain_report.py metrics --out /app/output --work /app/work -o /ap
 ## 维护
 - 所有路径读写由参数/环境变量控制：`PPT_SKILL_INPUT/WORK/OUT`，无硬编码用户目录。
 - 每次构建写 `work/run_ledger.jsonl`、`work/build_log.json`、`work/render_log.json`、`work/build_history.json`、`work/selfcheck.json`，以及 `work/slides_plan.draft.json`（`--prepare` 草稿快照）；`result.json` 带 `changes[]`、`plan_edits`、`timestamps` 供审计复跑。
-- 版本：v1.5（2026-12-19）；本地验证见 `VERIFICATION.md` 与 `SUBMISSION.md`。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。v1.2 重写确定性草稿；v1.3：`office-renderer` CLI 渲染路径 + `result.json` 逐页 `sources`/`rendering` 版本记录 + 数字/单位追溯 + 模板占位符样式保真 + 起始 deck 原位改编；v1.4：`dsoffice`（LibreOffice Kit）渲染链优先（convert/render 契约 + PNG-only 回退）+ 草稿去省略号截断 + `gain_report.py` 公平对照 + 契约字段别名；v1.5：加密/扫描 PDF 优雅失败提示 + 预览目录防陈旧 + 草稿从句边界裁剪/备注去标题复读 + `plan_edits`/`build_history`/`timestamps` 机读 + 人工修改页数/耗时指标 + `INNOVATION.md`/`evidence/ablation.json`/`RUBRIC_MAP.md`/`VERIFICATION.md`/`DEFECT_LOG.md`/`examples/gold_case`/MIT LICENSE。
+- 版本：v1.5（2026-12-19）；本地验证见 `VERIFICATION.md` 与 `SUBMISSION.md`。改版先改 `templates/slide_plan.md` 的 schema 与 `selfcheck.py` 规则，再改 builder。v1.2 重写确定性草稿；v1.3：`office-renderer` CLI 渲染路径 + `result.json` 逐页 `sources`/`rendering` 版本记录 + 数字/单位追溯 + 模板占位符样式保真 + 起始 deck 原位改编；v1.4：`dsoffice`（LibreOffice Kit）渲染链优先（convert/render 契约 + PNG-only 回退）+ 草稿去省略号截断 + `gain_report.py` 公平对照 + 契约字段别名；v1.5：加密/扫描 PDF 优雅失败提示 + 预览目录防陈旧 + 草稿从句边界裁剪/备注去标题复读 + `plan_edits`/`build_history`/`timestamps` 机读 + 人工修改页数/耗时指标 + `INNOVATION.md`/`evidence/ablation.json`/`RUBRIC_MAP.md`/`VERIFICATION.md`/`DEFECT_LOG.md`/`examples/gold_case`/MIT `LICENSE.md`。
