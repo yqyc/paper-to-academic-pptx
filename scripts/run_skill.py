@@ -130,7 +130,47 @@ def _as_bool(v):
     return bool(v)
 
 
-def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, required_fields):
+def _plan_edits(work_dir, plan):
+    """Compare the final plan against the auto-draft snapshot (if --prepare was used)."""
+    draft = read_json(os.path.join(work_dir, "slides_plan.draft.json"), default=None)
+    if not isinstance(draft, dict) or not draft.get("slides"):
+        return None
+    ds = {}
+    for i, s in enumerate(draft.get("slides") or [], 1):
+        ds[s.get("id") or "S%d" % i] = s
+
+    def key(v):
+        return json.dumps(v, ensure_ascii=False, sort_keys=True)
+
+    edited, t_ch, b_ch, n_ch, v_ch, e_ch = [], 0, 0, 0, 0, 0
+    for i, s in enumerate(plan.get("slides") or [], 1):
+        d = ds.get(s.get("id") or "S%d" % i)
+        if d is None and i - 1 < len(draft.get("slides") or []):
+            d = draft["slides"][i - 1]
+        if not d:
+            edited.append(i)
+            continue
+        chg = False
+        if key(s.get("title")) != key(d.get("title")):
+            t_ch += 1; chg = True
+        if key(s.get("bullets") or []) != key(d.get("bullets") or []):
+            b_ch += 1; chg = True
+        if key(s.get("notes")) != key(d.get("notes")):
+            n_ch += 1; chg = True
+        if key(s.get("visual")) != key(d.get("visual")):
+            v_ch += 1; chg = True
+        if key(s.get("evidence") or []) != key(d.get("evidence") or []):
+            e_ch += 1; chg = True
+        if chg:
+            edited.append(i)
+    return {"draft_snapshot": True, "pages_total": len(plan.get("slides") or []),
+            "draft_pages": len(draft.get("slides") or []), "pages_edited": len(edited),
+            "pages_edited_indices": edited, "titles_edited": t_ch, "bullets_edited": b_ch,
+            "notes_edited": n_ch, "visual_edited": v_ch, "evidence_edited": e_ch}
+
+
+def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, required_fields,
+                 plan_edits=None, started_iso=None):
     fill = (build or {}).get("log", {})
     ev = (build or {}).get("evidence") or {}
     ev_rows = {int(r.get("slide_index") or 0): r for r in (ev.get("slides") or [])}
@@ -176,6 +216,22 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
             if rel == "result.json":
                 continue
             files.append({"path": rel, "bytes": os.path.getsize(p), "sha256": sha256_file(p)})
+
+    deck_sha = sha256_file(deck_path) if os.path.isfile(deck_path) else None
+    deck_bytes = os.path.getsize(deck_path) if os.path.isfile(deck_path) else 0
+    built_at = now_iso()
+    hist_path = os.path.join(work_dir, "build_history.json")
+    hist = read_json(hist_path, default=[]) or []
+    if not isinstance(hist, list):
+        hist = []
+    hist.append({"built_at": built_at, "mode": fill.get("mode"), "slides": len(plan.get("slides") or []),
+                 "images": fill.get("images_used"), "plan_draft": bool(plan.get("draft")),
+                 "deck_sha256": deck_sha, "deck_bytes": deck_bytes,
+                 "renderer_kind": preview.get("renderer_kind"), "png_count": len(preview.get("images") or [])})
+    try:
+        write_json(hist_path, hist[-20:])
+    except Exception:
+        pass
 
     limitations, uncertainty = [], []
     if (plan or {}).get("draft"):
@@ -229,10 +285,12 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
             "extractor": paper.get("toolchain"),
             "renderer": preview.get("renderer"),
             "renderer_kind": preview.get("renderer_kind"),
+            "build_count": len(hist),
+            "pages_edited_from_draft": (plan_edits or {}).get("pages_edited"),
         },
         "rendering": {
-            "deck_sha256": sha256_file(deck_path) if os.path.isfile(deck_path) else None,
-            "deck_bytes": os.path.getsize(deck_path) if os.path.isfile(deck_path) else 0,
+            "deck_sha256": deck_sha,
+            "deck_bytes": deck_bytes,
             "slide_size_in": fill.get("slide_size_in"),
             "theme_fonts": _deck_theme_fonts(deck_path),
             "renderer": preview.get("renderer"),
@@ -249,10 +307,25 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
         "checks": {},
         "uncertainty": uncertainty,
         "limitations": limitations,
-        "changes": [{"version": "v1", "time": now_iso(),
-                     "note": "initial build from slides_plan.json" + (" (auto-draft)" if plan.get("draft") else "")}],
+        "changes": [
+            {"version": "v1.5", "time": built_at, "step": "plan",
+             "note": ("plan refined from auto-draft: %d/%d pages edited (titles %d, bullets %d, notes %d)"
+                      % (plan_edits.get("pages_edited", 0), plan_edits.get("pages_total", 0),
+                         plan_edits.get("titles_edited", 0), plan_edits.get("bullets_edited", 0),
+                         plan_edits.get("notes_edited", 0))
+                      if plan_edits else ("auto-draft used as-is (set draft=false after review for best quality)"
+                                          if plan.get("draft") else "refined plan supplied"))},
+            {"version": "v1.5", "time": built_at, "step": "build",
+             "note": "deck built: %d slides, mode=%s, images=%d, build #%d"
+                     % (len(plan.get("slides") or []), fill.get("mode"), fill.get("images_used") or 0, len(hist))},
+            {"version": "v1.5", "time": built_at, "step": "render",
+             "note": "renderer=%s (%s), png=%d, warnings=%d"
+                     % (preview.get("renderer"), preview.get("renderer_kind"),
+                        len(preview.get("images") or []), len(preview.get("warnings") or []))},
+        ],
+        "plan_edits": plan_edits,
         "files": files,
-        "timestamps": {"built_at": now_iso()},
+        "timestamps": {"built_at": built_at, "started_at": started_iso, "elapsed_s": None},
     }
 
     # adapt to a case-specific output_contract (best effort, transparent)
@@ -366,11 +439,15 @@ def _main_real():
         len(paper.get("figures") or []), len(paper.get("tables") or []), (paper.get("title") or "")[:70]))
 
     plan_path = args.plan or os.path.join(args.work, "slides_plan.json")
+    started_iso = now_iso()
     if args.prepare:
         if not os.path.isfile(plan_path):
             import draft_plan
             pl = draft_plan.make_plan(paper, inv, args.slides)
             write_json(plan_path, pl)
+            draft_copy = os.path.join(args.work, "slides_plan.draft.json")
+            if not os.path.isfile(draft_copy):
+                write_json(draft_copy, pl)
             print("PLAN_DRAFT: %d slides -> %s" % (len(pl["slides"]), plan_path))
         print("PREPARED: read work/paper_brief.md, edit work/slides_plan.json (templates/slide_plan.md), then run without --prepare.")
         append_ledger(ledger, {"step": "prepare", "elapsed_s": round(time.time() - t0, 2)})
@@ -380,8 +457,12 @@ def _main_real():
         import draft_plan
         pl = draft_plan.make_plan(paper, inv, args.slides)
         write_json(plan_path, pl)
+        draft_copy = os.path.join(args.work, "slides_plan.draft.json")
+        if not os.path.isfile(draft_copy):
+            write_json(draft_copy, pl)
         print("NOTE: no plan found, used auto-draft (%d slides)" % len(pl["slides"]))
     plan = read_json(plan_path)
+    plan_edits = _plan_edits(args.work, plan)
     ensure_dir(args.out)
     shutil.copyfile(plan_path, os.path.join(args.out, "slides_plan.json"))
 
@@ -403,7 +484,8 @@ def _main_real():
 
     from selfcheck import extract_required_fields, run_checks
     req = extract_required_fields(case)
-    result = build_result(args.out, args.work, inv, paper, plan, build, render, _cid(case), req)
+    result = build_result(args.out, args.work, inv, paper, plan, build, render, _cid(case), req,
+                          plan_edits=plan_edits, started_iso=started_iso)
     write_json(os.path.join(args.out, "result.json"), result)
 
     rep = run_checks(args.out, args.work, patch_result=True)
@@ -412,6 +494,14 @@ def _main_real():
         if not c["ok"]:
             print("  [%s] %s: %s" % ("FAIL" if c["level"] == "fail" else "WARN", c["name"], c["detail"][:200]))
     final = read_json(os.path.join(args.out, "result.json"), default={}) or {}
+    ts = final.get("timestamps") if isinstance(final.get("timestamps"), dict) else {}
+    ts["finished_at"] = now_iso()
+    ts["elapsed_s"] = round(time.time() - t0, 2)
+    final["timestamps"] = ts
+    try:
+        write_json(os.path.join(args.out, "result.json"), final)
+    except Exception:
+        pass
     print("SKILL_RESULT: status=%s slides=%d deck=%dB elapsed=%.1fs" % (
         final.get("status"), len(plan.get("slides") or []),
         os.path.getsize(build["deck"]) if os.path.isfile(build.get("deck") or "") else 0,
@@ -426,8 +516,13 @@ def main():
     except SystemExit:
         raise
     except Exception as exc:  # always leave an honest result.json
-        import traceback
-        traceback.print_exc()
+        from common import PaperInputError
+        expected = isinstance(exc, PaperInputError)
+        if expected:
+            print("ERROR: %s" % exc)
+        else:
+            import traceback
+            traceback.print_exc()
         argv = sys.argv[1:]
 
         def _val(flag, env, default):
@@ -444,8 +539,8 @@ def main():
             ensure_dir(out)
             write_json(os.path.join(out, "result.json"), {
                 "schema": "paper2deck.result.v1", "case_id": _cid(case), "status": "failed",
-                "limitations": ["unhandled error: %s: %s" % (type(exc).__name__, str(exc)[:300])],
-                "checks": {"passed": False, "failures": ["runtime_error"]},
+                "limitations": [str(exc)[:400] if expected else "unhandled error: %s: %s" % (type(exc).__name__, str(exc)[:300])],
+                "checks": {"passed": False, "failures": ["input_error" if expected else "runtime_error"]},
                 "uncertainty": [],
             })
         except Exception:
