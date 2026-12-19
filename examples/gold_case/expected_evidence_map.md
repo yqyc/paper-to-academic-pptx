@@ -1,8 +1,8 @@
 # Page-level evidence map
 
-- paper: paper.pdf (3 pages, sha256 5fea18586801da67)
+- paper: paper.txt (1 pages, sha256 268a89d3b80cfc8d)
 - quotes verified: 9 / 9
-- numbers traced to paper: 19 / 19; number+unit pairs traced: 6 / 6
+- numbers traced to paper: 17 / 17; number+unit pairs traced: 6 / 6
 - support types: {'direct': 5, 'supporting': 3, 'context': 1}
 
 ## Slide 1 · Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought
@@ -16,15 +16,14 @@
 - [quote p.1] Abstract — "Here we quantify stomatal responses across drought treatments and ask whether early closure explains genotype differences in yield stability." ✓
 
 ## Slide 4 · Twenty-four wheat genotypes were grown in a randomized design with 12
-- [quote p.2] Materials and Methods — "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates." ✓
+- [quote p.1] Materials and Methods — "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates." ✓
 
 ## Slide 5 · Stomatal conductance declined rapidly in both genotypes (Figure 1)
-- visual: Figure 1 (image), p.2
-- [figure Figure 1 p.2] Figure 1 caption — "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1." ✓
-- [quote p.2] text citing Figure 1 — "Stomatal conductance declined rapidly in both genotypes (Figure 1)." ✓
+- [figure Figure 1 p.1] Figure 1 caption — "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1." ✓
+- [quote p.1] text citing Figure 1 — "Stomatal conductance declined rapidly in both genotypes (Figure 1)." ✓
 
 ## Slide 6 · A limitation is that measurements covered only one soil type; future work
-- [quote p.3] Discussion — "A limitation is that measurements covered only one soil type; future work should test sandy soils." ✓
+- [quote p.1] Discussion — "A limitation is that measurements covered only one soil type; future work should test sandy soils." ✓
 
 ## Slide 7 · These results suggest
-- [quote p.1] Conclusion — "These results suggest that early stomatal regulation is a actionable breeding target." ✓
+- [quote p.1] Conclusion — "These results suggest that early stomatal regulation is an actionable breeding target." ✓
