@@ -36,7 +36,7 @@ slides_plan.json（唯一事实源，schema paper2deck.plan.v1）
 9. **诚实降级与异常处置**：任何阶段失败只影响对应能力 —— 无 `dsoffice`/`office-renderer`/`soffice` → `partial` + warnings；`dsoffice convert` 失败但 `render` 出 PNG → 仍交付预览（`pdf` 留空）；`preview/` 每轮清旧页 PNG，PNG 数≠页数写 warning；图注缺失 → 文字页；起始 deck/模板打不开 → 回退并记 `base_error`；加密 PDF / 扫描版 PDF（文本<60 字符）→ `PaperInputError` → `result.json.status=failed` + 解密/OCR 建议（不抛 traceback）；无 `python-pptx` → `failed` + 明确说明，绝不伪造 pptx/预览。
 10. **增益可验证性与效率度量**：`gain_report.py baseline` 在**同一输入**上生成无 Skill 的朴素基线（仅主题页 + 每节标题 + 前三句、无证据/备注/模板保真/预览），`metrics` 用同一组机读指标（证据覆盖、引文/数字核验率、要点长度与长要点比例、备注覆盖率、`human_fix_pages` 人工修改页数、`selfcheck_passed`、`e2e_elapsed_s`、模板或起始 deck 保留、预览与渲染记录），`compare` 输出基线 vs Skill 的对照表；`BASELINE_REPORT.md` 与 `evidence/gain_summary.json` 留存三组对照（真实论文/模板/起始 deck）。
 11. **可机读修改史/构建史**：`--prepare` 保存 `work/slides_plan.draft.json`；`_plan_edits()` 计算终稿相对草稿改了几页/标题/要点/备注/证据，写 `result.plan_edits` 与 `result.changes[]`（plan/build/render 三步）；每次构建追加 `work/build_history.json`（页数/模式/哈希/渲染器）；`result.timestamps` 记录 `started_at/built_at/finished_at/elapsed_s`。
-12. **可复现证据与金标准**：`INNOVATION.md` 逐条映射创新点→实现→实测证据与边界；`evidence/ablation.json` 保存负向注入/降级/渲染链探针；`RUBRIC_MAP.md` 把评分表逐项对到文件与复核命令；`VERIFICATION.md` 与 `DEFECT_LOG.md` 记录本地验证矩阵与缺陷修复台账；`examples/gold_case/` 提供合成论文+模板的最小金标准（输入/期望计划/期望证据映射/参考 result）。
+12. **可复现证据与金标准**：`INNOVATION.md` 逐条映射创新点→实现→实测证据与边界；`evidence/ablation.json` 保存负向注入/降级/渲染链探针；`RUBRIC_MAP.md` 把评分表逐项对到文件与复核命令；`VERIFICATION.md` 与 `DEFECT_LOG.md` 记录本地验证矩阵与缺陷修复台账；`examples/gold_case/` 提供合成论文文本 + 本机生成模板（`make_template.py`）的最小金标准（输入/期望计划/期望证据映射/参考 result）；全部为 UTF-8 文本，二进制模板由脚本生成。
 
 ## 设计取舍
 - 不用外部 LLM / 联网：Skill 只提供确定性机械层与规则，语义工作由加载 Skill 的 Harness Agent 完成，评测可复跑。
