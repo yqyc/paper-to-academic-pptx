@@ -36,6 +36,24 @@ def _map_contract_field(name, res):
     n = str(name).lower().strip().replace("\\", "/")
     base = n.rsplit("/", 1)[-1]
     prev = res.get("preview") or {}
+    # generic artifact-family contract names (used by several Playground rubrics)
+    if "content_map" in n or n in ("slide_evidence_map", "evidence_by_slide", "slide_sources"):
+        return [{"id": s.get("id"), "index": s.get("index"), "title": s.get("title"),
+                 "sources": s.get("sources") or []} for s in (res.get("slides") or [])]
+    if "compliance" in n:
+        return res.get("checks") or res.get("evidence_summary") or {}
+    if n in ("exceptions", "exception", "exceptions_or_limits", "issues"):
+        return list(res.get("limitations") or []) + [str(x) for x in (res.get("uncertainty") or [])]
+    if "editable" in n or "source_file" in n or "source_doc" in n:
+        return res.get("deck_path")
+    if "export_artifact" in n or "export" in n and ("artifact" in n or "file" in n or "path" in n):
+        return prev.get("pdf") or prev.get("contact_sheet") or (prev.get("images") or [None])[0]
+    if n in ("deliverables", "outputs", "artifacts"):
+        return res.get("files")
+    if "render" in n and ("info" in n or "record" in n or "log" in n or "meta" in n):
+        return res.get("rendering")
+    if n in ("change_log", "changes_log", "revision_log"):
+        return res.get("changes")
     if base.endswith(".pptx"):
         return res.get("deck_path")
     if base.endswith(".pdf"):
@@ -165,7 +183,7 @@ def build_result(out_dir, work_dir, inv, paper, plan, build, render, case_id, re
     if fill.get("base_error"):
         limitations.append("template/starting deck could not be opened (%s); fell back to the built-in deck." % fill["base_error"])
     if fill.get("mode") == "starting_deck" and fill.get("base_slides_removed"):
-        limitations.append("starting deck example slides (%s) were replaced by generated slides; original example content is not carried over." % fill["base_slides_removed"])
+        limitations.append("starting deck had %s more slides than the requested count; trailing example slides were trimmed (remaining slides adapted in place)." % fill["base_slides_removed"])
     if fill.get("mode") == "builtin" and inv.get("template") and not fill.get("base_error"):
         limitations.append("template was found in input but could not be used; built-in deck generated.")
     if inv.get("unsupported_inputs"):
