@@ -1,0 +1,259 @@
+{
+  "schema": "paper2deck.evidence.v1",
+  "generated_at": "2026-12-19T15:25:24+08:00",
+  "case_id": "qa-case-002",
+  "paper": {
+    "file": "paper.pdf",
+    "sha256": "5fea18586801da67f7cb45b23c545f7a5192110934db36a97a2bf6cc6a410003",
+    "pages": 3,
+    "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought"
+  },
+  "slides": [
+    {
+      "slide_index": 1,
+      "slide_id": "S1",
+      "title": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
+      "role": "title",
+      "claim": "Stomatal Regulation Drives Water-Use Efficiency in Wheat Under Drought",
+      "numbers": {
+        "checked": 0,
+        "verified": 0,
+        "unanchored": [],
+        "units_checked": 0,
+        "units_verified": 0,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "page",
+          "ref": null,
+          "locator": "Abstract",
+          "page": 1,
+          "quote": "Drought is a major constraint on wheat yield.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "supporting"
+        }
+      ]
+    },
+    {
+      "slide_index": 2,
+      "slide_id": "S2",
+      "title": "Roadmap: question → method → evidence → conclusion",
+      "role": "outline",
+      "claim": "Roadmap: question → method → evidence → conclusion",
+      "numbers": {
+        "checked": 3,
+        "verified": 3,
+        "unanchored": [],
+        "units_checked": 0,
+        "units_verified": 0,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "section",
+          "ref": null,
+          "locator": "Abstract",
+          "page": 1,
+          "quote": "Drought is a major constraint on wheat yield.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "context"
+        }
+      ]
+    },
+    {
+      "slide_index": 3,
+      "slide_id": "S3",
+      "title": "Here we quantify stomatal responses across drought treatments and ask whether",
+      "role": "background",
+      "claim": "Here we quantify stomatal responses across drought treatments and ask whether",
+      "numbers": {
+        "checked": 0,
+        "verified": 0,
+        "unanchored": [],
+        "units_checked": 0,
+        "units_verified": 0,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "Introduction",
+          "page": 1,
+          "quote": "Previous studies focused on root architecture, but the role of stomatal dynamics remains unclear.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "supporting"
+        },
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "Abstract",
+          "page": 1,
+          "quote": "Here we quantify stomatal responses across drought treatments and ask whether early closure explains genotype differences in yield stability.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "direct"
+        }
+      ]
+    },
+    {
+      "slide_index": 4,
+      "slide_id": "S4",
+      "title": "Twenty-four wheat genotypes were grown in a randomized design with 12",
+      "role": "method",
+      "claim": "Twenty-four wheat genotypes were grown in a randomized design with 12",
+      "numbers": {
+        "checked": 7,
+        "verified": 7,
+        "unanchored": [],
+        "units_checked": 2,
+        "units_verified": 2,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "Materials and Methods",
+          "page": 2,
+          "quote": "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "direct"
+        }
+      ]
+    },
+    {
+      "slide_index": 5,
+      "slide_id": "S5",
+      "title": "Stomatal conductance declined rapidly in both genotypes (Figure 1)",
+      "role": "result",
+      "claim": "Stomatal conductance declined rapidly in both genotypes (Figure 1)",
+      "numbers": {
+        "checked": 6,
+        "verified": 6,
+        "unanchored": [],
+        "units_checked": 2,
+        "units_verified": 2,
+        "units_unanchored": []
+      },
+      "visual": {
+        "type": "image",
+        "ref": "Figure 1",
+        "page": 2,
+        "image": "figures/figure_1.png"
+      },
+      "sources": [
+        {
+          "type": "figure",
+          "ref": "Figure 1",
+          "locator": "Figure 1 caption",
+          "page": 2,
+          "quote": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "direct"
+        },
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "text citing Figure 1",
+          "page": 2,
+          "quote": "Stomatal conductance declined rapidly in both genotypes (Figure 1).",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "direct"
+        }
+      ]
+    },
+    {
+      "slide_index": 6,
+      "slide_id": "S6",
+      "title": "A limitation is that measurements covered only one soil type; future work",
+      "role": "discussion",
+      "claim": "A limitation is that measurements covered only one soil type; future work",
+      "numbers": {
+        "checked": 1,
+        "verified": 1,
+        "unanchored": [],
+        "units_checked": 1,
+        "units_verified": 1,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "Discussion",
+          "page": 3,
+          "quote": "A limitation is that measurements covered only one soil type; future work should test sandy soils.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "direct"
+        }
+      ]
+    },
+    {
+      "slide_index": 7,
+      "slide_id": "S7",
+      "title": "These results suggest",
+      "role": "conclusion",
+      "claim": "These results suggest",
+      "numbers": {
+        "checked": 2,
+        "verified": 2,
+        "unanchored": [],
+        "units_checked": 1,
+        "units_verified": 1,
+        "units_unanchored": []
+      },
+      "visual": null,
+      "sources": [
+        {
+          "type": "quote",
+          "ref": null,
+          "locator": "Conclusion",
+          "page": 1,
+          "quote": "These results suggest that early stomatal regulation is a actionable breeding target.",
+          "quote_found": true,
+          "page_in_range": true,
+          "quote_on_page": true,
+          "support_type": "supporting"
+        }
+      ]
+    }
+  ],
+  "summary": {
+    "slides": 7,
+    "quotes_total": 9,
+    "quotes_verified": 9,
+    "quotes_unverified": 0,
+    "support_types": {
+      "direct": 5,
+      "supporting": 3,
+      "context": 1
+    },
+    "numbers_checked": 19,
+    "numbers_verified": 19,
+    "units_checked": 6,
+    "units_verified": 6
+  },
+  "unverified": []
+}
