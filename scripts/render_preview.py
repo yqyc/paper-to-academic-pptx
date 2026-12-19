@@ -384,6 +384,18 @@ def render(out_dir, work_dir, deck_path=None, timeout=180):
     ensure_dir(out_dir)
     preview_dir = os.path.join(out_dir, "preview")
     ensure_dir(preview_dir)
+    # remove artifacts from an earlier run so preview never exposes stale pages
+    try:
+        for fn in os.listdir(preview_dir):
+            low = fn.lower()
+            if (low.startswith("slide-") and low.endswith((".png", ".jpg", ".jpeg"))) \
+                    or low in ("contact_sheet.png", "deck_preview.pdf") or low.startswith("contact_sheet"):
+                try:
+                    os.remove(os.path.join(preview_dir, fn))
+                except Exception:
+                    pass
+    except Exception:
+        pass
     deck_path = deck_path or os.path.join(out_dir, "deck.pptx")
     log = {"renderer": None, "renderer_kind": None, "pdf": None, "pngs": [],
            "contact_sheet": None, "warnings": [], "attempts": [], "started_at": now_iso()}
@@ -451,6 +463,14 @@ def render(out_dir, work_dir, deck_path=None, timeout=180):
         if not pngs:
             pngs = _rasterize_pdf(pdf, preview_dir, timeout, log)
     log["pngs"] = pngs
+    try:
+        from pptx import Presentation
+        n_slides = len(Presentation(deck_path).slides)
+        if pngs and n_slides and len(pngs) != n_slides:
+            log["warnings"].append("renderer produced %d page images for %d slides; previews may be incomplete"
+                                   % (len(pngs), n_slides))
+    except Exception:
+        pass
 
     # contact sheet (nice for reviewers / judges)
     if len(pngs) >= 2:
