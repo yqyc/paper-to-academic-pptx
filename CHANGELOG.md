@@ -20,8 +20,10 @@
   `selfcheck_passed`, `e2e_elapsed_s` in baseline/skill/compare rows; refreshed
   `BASELINE_REPORT.md`, `evidence/gain_summary.json`.
 - New evidence files: `INNOVATION.md`, `RUBRIC_MAP.md`, `VERIFICATION.md`, `DEFECT_LOG.md`,
-  `evidence/ablation.json`, `examples/gold_case/` (one-click reproducible case with expected
-  outputs), `LICENSE`, `CHANGELOG.md`.
+  `evidence/ablation.json`, `examples/gold_case/` (text-only one-click reproducible case:/n  `paper.txt` + `make_template.py` generates the template locally, expected outputs included),
+  `LICENSE.md`, `CHANGELOG.md`.
+- Package ships UTF-8 text files only (platform rule); binary sample inputs are generated locally
+  by scripts instead of being bundled.
 
 ## v1.4 (2026-12-19)
 
