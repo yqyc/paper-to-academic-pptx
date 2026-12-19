@@ -6,7 +6,7 @@
   "audience": "thesis committee",
   "duration_min": 14,
   "slide_target": 7,
-  "source_pdf": "paper.pdf",
+  "source_pdf": "paper.txt",
   "slides": [
     {
       "id": "S1",
@@ -31,9 +31,9 @@
       "title": "Roadmap: question → method → evidence → conclusion",
       "bullets": [
         "Background & question: Introduction (p.1)",
-        "Method: Materials and Methods (p.2)",
-        "Evidence: Results (p.2)",
-        "Discussion & conclusion: Conclusion (p.3)"
+        "Method: Materials and Methods (p.1)",
+        "Evidence: Results (p.1)",
+        "Discussion & conclusion: Conclusion (p.1)"
       ],
       "visual": null,
       "notes": "Give the map first: question → method → evidence → conclusion, with page locations; tell the audience every claim is page-cited and questions can interrupt.",
@@ -85,7 +85,7 @@
       "evidence": [
         {
           "type": "quote",
-          "page": 2,
+          "page": 1,
           "quote": "Twenty-four wheat genotypes were grown in a randomized design with 12 replicates.",
           "locator": "Materials and Methods"
         }
@@ -98,26 +98,19 @@
       "bullets": [
         "By 48 hours, DT-12 maintained 27.4% higher conductance than CN-7 (p < 0.01)"
       ],
-      "visual": {
-        "type": "image",
-        "image": "figures/figure_1.png",
-        "ref": "Figure 1",
-        "caption": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
-        "page": 2,
-        "takeaway": "Stomatal conductance declined rapidly in both genotypes (Figure 1)."
-      },
-      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.2. If challenged, quote that caption — do not add new claims.",
+      "visual": null,
+      "notes": "One claim only. Point to the axes/legend (or table header) first, then give the key contrast or number; evidence on Figure 1, p.1. If challenged, quote that caption — do not add new claims.",
       "evidence": [
         {
           "type": "figure",
           "ref": "Figure 1",
-          "page": 2,
+          "page": 1,
           "quote": "Figure 1. Stomatal conductance (g s) across drought treatments in line DT-12. Bars show mean values (n = 12); conductance fell from 0.42 to 0.19 mol m-2 s-1.",
           "locator": "Figure 1 caption"
         },
         {
           "type": "quote",
-          "page": 2,
+          "page": 1,
           "quote": "Stomatal conductance declined rapidly in both genotypes (Figure 1).",
           "locator": "text citing Figure 1"
         }
@@ -136,7 +129,7 @@
       "evidence": [
         {
           "type": "quote",
-          "page": 3,
+          "page": 1,
           "quote": "A limitation is that measurements covered only one soil type; future work should test sandy soils.",
           "locator": "Discussion"
         }
@@ -156,7 +149,7 @@
         {
           "type": "quote",
           "page": 1,
-          "quote": "These results suggest that early stomatal regulation is a actionable breeding target.",
+          "quote": "These results suggest that early stomatal regulation is an actionable breeding target.",
           "locator": "Conclusion"
         }
       ]
