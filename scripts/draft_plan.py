@@ -143,7 +143,7 @@ def page_sentences(paper):
     return out
 
 
-def shorten(s, n):
+def shorten(s, n, ell=True):
     s = strip_ws(s)
     if len(s) <= n:
         return s
@@ -159,7 +159,16 @@ def shorten(s, n):
             cut = cut[:last.start()]
         else:
             cut = cut[:cut.rfind(" ") if " " in cut[-20:] else n]
-    return cut.rstrip(" ,;:，；：") + "…"
+    cut = cut.rstrip(" ,;:，；：")
+    if ell:
+        return cut + "…"
+    # clause-style headline: drop dangling function words left by the cut
+    prev = None
+    while cut != prev:
+        prev = cut
+        cut = re.sub(r"(?:\s+(?:in|on|of|to|for|with|by|at|from|as|and|or|but|the|a|an|that|which|than|into|over|under|while|when|where|its|their|this|these))+\s*$",
+                     "", cut, flags=re.I).rstrip(" ,;:，；：")
+    return cut
 
 
 def clean_sentence(s):
@@ -172,8 +181,9 @@ def clean_sentence(s):
     return strip_ws(s)
 
 
-def short_bullet(s, n=125):
-    return shorten(clean_sentence(s), n)
+def short_bullet(s, n=110):
+    """Slide-ready bullet phrase: clause-bounded, no dangling ellipsis."""
+    return shorten(clean_sentence(s), n, ell=False).rstrip(" .;")
 
 
 def is_junk_sentence(s):
@@ -409,7 +419,7 @@ def make_plan(paper, inv, target=None):
             "id": "S%d" % (len(slides) + 1),
             "role": role,
             "title": strip_ws(title_)[:110],
-            "bullets": [short_bullet(b, 135) for b in clean_b][:4],
+            "bullets": [short_bullet(b, 110) for b in clean_b][:4],
             "visual": visual,
             "notes": "",
             "evidence": [e for e in (evidence or []) if e.get("quote")],
@@ -488,7 +498,7 @@ def make_plan(paper, inv, target=None):
                 dedupe_add(bg_bullets, used, s)
     if bg_title_src:
         used.add(_key(bg_title_src))
-    bg_title = shorten(clean_sentence(bg_title_src), 90)
+    bg_title = shorten(clean_sentence(bg_title_src), 78, ell=False).rstrip(" .;")
     bg_title = bg_title or ("研究背景与核心问题" if zh else "Background and research gap")
     bg_ev = []
     if gap:
@@ -517,7 +527,7 @@ def make_plan(paper, inv, target=None):
                                 avoid=[r"^this (?:mimics|is|means|allows)", r"\[\d"]) or [None])[0]
     if m_title_src is None:
         m_title_src = m_pool[0] if m_pool else (angle or gap or first_abs)
-    m_title = shorten(clean_sentence(m_title_src), 94)
+    m_title = shorten(clean_sentence(m_title_src), 78, ell=False).rstrip(" .;")
     if not m_title:
         m_title = "方法：数据、模型与评估" if zh else "Method: data, model, and evaluation"
     used.add(_key(m_title_src))
@@ -643,12 +653,12 @@ def make_plan(paper, inv, target=None):
                                cap.get("text") or "").strip()
             m_sent = _find_citing(cap)
             if m_sent:
-                title_txt = shorten(clean_sentence(m_sent), 92)
+                title_txt = shorten(clean_sentence(m_sent), 80, ell=False).rstrip(" .;")
                 sup = _neighbor_bullet(m_sent)
                 bl = [sup] if sup else []
             else:
                 parts = _split_terminals(clean_sentence(cap_clean))
-                title_txt = shorten(parts[0] if parts else "", 88)
+                title_txt = shorten(parts[0] if parts else "", 80, ell=False).rstrip(" .;")
                 bl = [p for p in parts[1:]
                       if len(p) >= 40 and not re.search(r"best viewed|shown only|colors? represent", p, re.I)][:1]
             if not title_txt:
@@ -664,7 +674,7 @@ def make_plan(paper, inv, target=None):
             if m_sent and _key(m_sent) != _key(cap.get("text")):
                 evs.append({"type": "quote", "page": cap.get("page"), "quote": best_quote(m_sent),
                             "locator": "text citing %s" % (cap.get("ref") or "figure")})
-            add("result", title_txt, [short_bullet(b, 130) for b in bl[:2]], evs, visual=visual)
+            add("result", title_txt, [short_bullet(b, 110) for b in bl[:2]], evs, visual=visual)
             if m_sent:
                 used.add(_key(m_sent))
             if cap_clean:
@@ -684,8 +694,8 @@ def make_plan(paper, inv, target=None):
         if not group:
             break
         title_src = group[0]
-        title_txt = shorten(clean_sentence(title_src), 90) or ("关键结果" if zh else "Key evidence")
-        bl = [short_bullet(s, 130) for s in group[1:3]]
+        title_txt = shorten(clean_sentence(title_src), 78, ell=False).rstrip(" .;") or ("关键结果" if zh else "Key evidence")
+        bl = [short_bullet(s, 110) for s in group[1:3]]
         add("result", title_txt, bl,
             [{"type": "quote", "page": 1, "quote": best_quote(title_src),
               "locator": (result_sec or {}).get("heading", "Results")}])
@@ -710,7 +720,7 @@ def make_plan(paper, inv, target=None):
             limits2 = s
             break
     d_title_src = interp or (d_fresh[0] if d_fresh else None) or first_abs
-    d_title = shorten(clean_sentence(d_title_src), 90) or ("讨论：含义、局限与下一步" if zh else "Discussion: meaning, limits, next steps")
+    d_title = shorten(clean_sentence(d_title_src), 78, ell=False).rstrip(" .;") or ("讨论：含义、局限与下一步" if zh else "Discussion: meaning, limits, next steps")
     used.add(_key(d_title_src))
     d_bullets = []
     for cand in (limits, limits2):
@@ -740,7 +750,7 @@ def make_plan(paper, inv, target=None):
                                r"本文", r"结论", r"综上", r"表明", r"发现", r"提出"]) or [None])[0]
     if c_main is None and c_pool:
         c_main = c_pool[0]
-    c_title = shorten(clean_sentence(c_main or first_abs), 90) or ("结论" if zh else "Conclusion")
+    c_title = shorten(clean_sentence(c_main or first_abs), 78, ell=False).rstrip(" .;") or ("结论" if zh else "Conclusion")
     used.add(_key(c_main or ""))
     c_bullets = []
     for s in c_pool:
