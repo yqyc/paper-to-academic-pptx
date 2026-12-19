@@ -145,20 +145,26 @@ def compute_metrics(out_dir, work_dir):
     notes_ok = notes_distinct = 0
     bullet_lens = []
     bullet_counts = []
-    for r in rows:
+    ev_good_by_slide = [False] * n_slides
+    for ri, r in enumerate(rows):
         ss = r.get("sources") or []
         good = [x for x in ss if _src_ok(x)]
         if good:
             slides_with_source += 1
+            if ri < n_slides:
+                ev_good_by_slide[ri] = True
         src_total += len(ss)
         src_ok += len(good)
     if not rows and slides:
-        for s in slides:
+        for ri, s in enumerate(slides):
             ss = s.get("sources") or []
-            if ss:
+            good = [x for x in ss if _src_ok(x)]
+            if good:
                 slides_with_source += 1
+                if ri < n_slides:
+                    ev_good_by_slide[ri] = True
             src_total += len(ss)
-            src_ok += sum(1 for x in ss if _src_ok(x))
+            src_ok += len(good)
     summ = {}
     if isinstance(ev.get("summary"), dict):
         summ = ev["summary"]
@@ -173,6 +179,7 @@ def compute_metrics(out_dir, work_dir):
 
     quotes = res.get("slides") or []
     plan_slides = plan.get("slides") or []
+    note_good_by_slide = [False] * n_slides
     for i in range(n_slides):
         sr = quotes[i] if i < len(quotes) else {}
         pr = plan_slides[i] if i < len(plan_slides) else {}
@@ -183,12 +190,31 @@ def compute_metrics(out_dir, work_dir):
         notes = str(notes or "")
         if len(strip_ws(notes)) >= 20:
             notes_ok += 1
+            note_good_by_slide[i] = True
             page_txt = " ".join([title] + bl).lower()
             if strip_ws(notes).lower() not in page_txt:
                 notes_distinct += 1
         if bl:
             bullet_counts.append(len(bl))
             bullet_lens += [len(x) for x in bl]
+    human_fix_pages = sum(1 for i in range(n_slides) if not (ev_good_by_slide[i] and note_good_by_slide[i]))
+    selfcheck = read_json(os.path.join(work_dir, "selfcheck.json"), default=None)
+    if not isinstance(selfcheck, dict):
+        selfcheck = read_json(os.path.join(out_dir, "selfcheck.json"), default=None)
+    selfcheck_passed = selfcheck.get("passed") if isinstance(selfcheck, dict) else None
+    elapsed = 0.0
+    ledger = os.path.join(work_dir, "run_ledger.jsonl")
+    if os.path.isfile(ledger):
+        try:
+            with open(ledger, "r", encoding="utf-8") as fh:
+                for ln in fh:
+                    if not ln.strip():
+                        continue
+                    e = json.loads(ln)
+                    if e.get("step") in ("prepare", "done") and isinstance(e.get("elapsed_s"), (int, float)):
+                        elapsed += float(e["elapsed_s"])
+        except Exception:
+            pass
     deck_path = os.path.join(out_dir, "deck.pptx")
     pdf, png_n = _find_preview_files(out_dir)
     mode = b.get("mode") or (res.get("method") or {}).get("deck_mode")
@@ -220,6 +246,10 @@ def compute_metrics(out_dir, work_dir):
         "preview_rendered": bool(pdf or png_n),
         "preview_png_count": png_n,
         "rendering_record": bool(res.get("rendering")),
+        "human_fix_pages": human_fix_pages,
+        "human_fix_rate": round(human_fix_pages / n_slides, 3) if n_slides else 0.0,
+        "selfcheck_passed": selfcheck_passed,
+        "e2e_elapsed_s": round(elapsed, 2) if elapsed > 0 else None,
     }
     return m
 
@@ -246,6 +276,10 @@ def cmd_compare(args):
         ("preview_rendered", "real PDF/PNG preview rendered"),
         ("rendering_record", "rendering/version record written"),
         ("slide_limit_ok", "slide count within constraint"),
+        ("human_fix_pages", "pages still needing manual fixes (evidence+notes gate)"),
+        ("human_fix_rate", "share of pages needing manual fixes"),
+        ("selfcheck_passed", "independent selfcheck gate passed"),
+        ("e2e_elapsed_s", "end-to-end script time incl. prepare (seconds)"),
     ]
     table = []
     for k, desc in rows:
